@@ -16,6 +16,7 @@ import Login from "./Login";
 import Admin from "./admin";
 import Profile from "./profile";
 import Register from "./Register";
+import Packages from "./Packages";
 
 import Swal from "sweetalert2";
 
@@ -153,6 +154,7 @@ const NavbarMenu = () => {
         <Route path="/admin" element={<Admin />} />
         <Route path="/register" element={<Register />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/packages" element={<Packages />} />
       </Routes>
     </Router>
   );

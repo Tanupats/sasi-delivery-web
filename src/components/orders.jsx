@@ -7,7 +7,7 @@ import { http } from "../http";
 import Swal from "sweetalert2";
 import { AuthData } from "../ContextData";
 import LocalPrintshopIcon from "@mui/icons-material/LocalPrintshop";
-import SendIcon from "@mui/icons-material/Send";
+import MessageIcon from "@mui/icons-material/Message";
 
 const Orders = () => {
   const { shop, sendMessageToPage,orderState } = useContext(AuthData);
@@ -340,15 +340,20 @@ const Orders = () => {
                             <Card.Header className="order-card-header border-0 p-0 mb-3">
                               <div className="text-start">
                                 <span className="order-queue-badge">
-                                  <strong>     NO-{item.queueNumber}</strong>
+                                  <strong>NO-{item.queueNumber}</strong>
                                 </span>
+                              </div>
+                              <div className="order-customer-name">
+                                คำสั่งซื้อของ <strong>{item.customerName}</strong>
                               </div>
                             </Card.Header>
 
                             <div className="order-card-meta">
                               <div className="order-date">
-                                <span>สั่งเวลา</span>
-                                <strong>{moment(item.timeOrder).format("HH:mm")} น.</strong>
+                                <div className="order-date-heading">
+                                  <span>เวลาสั่งซื้อ</span>
+                                  <strong>{moment(item.timeOrder).format("HH:mm")} น.</strong>
+                                </div>
                                 <small>{moment(item.timeOrder).format("DD-MM-YYYY")}</small>
                               </div>
                               <div className="order-card-tags when-print">
@@ -361,10 +366,10 @@ const Orders = () => {
                                     className={`order-tag ${
                                       item.delivery_date
                                         ? "order-tag-preorder"
-                                        : "order-tag-today"
+                                         : "order-tag-new"
                                     }`}
                                   >
-                                    {item.delivery_date ? "พรีออเดอร์" : "จัดส่งวันนี้"}
+                                    {item.delivery_date ? "พรีออเดอร์" : "รายการใหม่"}
                                   </span>
                                 )}
                               </div>
@@ -379,7 +384,7 @@ const Orders = () => {
                                       onClick={() =>
                                         handlePrint(item.bill_ID, item.id)
                                       }
-                                      variant="primary w-100"
+                                      variant="danger w-100"
                                     >
                                       <LocalPrintshopIcon /> พิมพ์
                                     </Button>
@@ -394,7 +399,7 @@ const Orders = () => {
                                       <Button
                                         onClick={async () => {
                                           const result = await Swal.fire({
-                                            title: "ส่งข้อความไปยังลูกค้า",
+                                            title: "แชทกับลูกค้า",
                                             input: "textarea",
                                             inputValue:
                                               "",
@@ -404,7 +409,7 @@ const Orders = () => {
                                             },
                                             icon: "question",
                                             showCancelButton: true,
-                                            confirmButtonText: "ส่งข้อความ",
+                                            confirmButtonText: "แชทกับลูกค้า",
                                             cancelButtonText: "ยกเลิก",
                                           });
                                           if (result.isConfirmed) {
@@ -416,7 +421,7 @@ const Orders = () => {
                                         }}
                                         variant="outline-secondary  w-100"
                                       >
-                                        <SendIcon /> ส่งข้อความ
+                                        <MessageIcon /> แชทกับลูกค้า
                                       </Button>
                                     )}
                                 </div>
@@ -445,7 +450,6 @@ const Orders = () => {
                               <p className="order-total">
                                 รวมทั้งหมด <strong>{item.amount} บาท</strong>
                               </p>
-                              <p><strong>{item.customerName}</strong></p>
                               {item.address && <p>จัดส่งที่ {item.address}</p>}
                               {item.ordertype !== "สั่งกลับบ้าน" && (
                                 <p>การรับอาหาร {item.ordertype}</p>
