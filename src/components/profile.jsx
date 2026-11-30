@@ -1,15 +1,29 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Card, Row, Col, Button, Alert } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { http } from "../http";
 import { AuthData } from "../ContextData";
 import Swal from "sweetalert2";
 import moment from "moment";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
+
+const isShopOpenValue = (value) =>
+  value === true ||
+  value === 1 ||
+  ["1", "true", "open", "เปิด"].includes(
+    String(value).trim().toLowerCase(),
+  );
 
 const Profile = () => {
   const { user, setUser, shop, getUser, setShop } = useContext(AuthData);
-  const [status, setStatus] = useState(shop?.is_open);
+  const [status, setStatus] = useState(() => isShopOpenValue(shop?.is_open));
   const navigate = useNavigate();
+  const hasShopStatus = shop?.is_open !== undefined && shop?.is_open !== null;
+
+  useEffect(() => {
+    if (!hasShopStatus) return;
+    setStatus(isShopOpenValue(shop.is_open));
+  }, [shop?.is_open, hasShopStatus]);
 
   const getRemainingDays = () => {
     if (!shop?.end_date) return "N/A";
@@ -50,9 +64,18 @@ const Profile = () => {
         <Col xl={8} lg={9} md={11}>
           <Card className="profile-card">
             <div className="profile-header">
-              <div className="profile-avatar">
-                {user?.name?.charAt(0)?.toUpperCase() || "S"}
-              </div>
+              {shop?.photo ? (
+                <img
+                  className="profile-avatar"
+                  src={`${import.meta.env.VITE_API_URL}/images/${shop.photo}`}
+                  alt={shop?.name || "รูปร้านค้า"}
+                  style={{ objectFit: "cover" }}
+                />
+              ) : (
+                <div className="profile-avatar">
+                  {user?.name?.charAt(0)?.toUpperCase() || "S"}
+                </div>
+              )}
               <div>
                 <Card.Title className="profile-title">โปรไฟล์ร้านค้า</Card.Title>
                 <p className="profile-subtitle">
@@ -106,7 +129,7 @@ const Profile = () => {
                   />
                 </Col>
                 <Col md={6}>
-                  <label className="profile-label">ชื่อบัญชีธนาคาร</label>
+                  <label className="profile-label">บัญชีธนาคาร</label>
                   <input
                     placeholder="ชื่อบัญชีธนาคาร"
                     className="form-control profile-input"
@@ -187,7 +210,13 @@ const Profile = () => {
                   />
                 </Col>
                 <Col md={6}>
-                  <label className="profile-label">เวลาเปิด - ปิดร้าน</label>
+                  <label className="profile-label d-flex align-items-center gap-2">
+                    <AccessTimeRoundedIcon
+                      fontSize="small"
+                      sx={{ color: "#f97316" }}
+                    />
+                    เวลาเปิด - ปิดร้าน
+                  </label>
                   <input
                     type="text"
                     className="form-control profile-input"
@@ -206,9 +235,14 @@ const Profile = () => {
                     className="w-100 profile-status-button"
                     variant={status ? "success" : "danger"}
                     onClick={() => setStatus(!status)}
+                    disabled={!hasShopStatus}
                   >
                     <span className="profile-status-dot" />
-                    {status ? "ร้านเปิด" : "ร้านปิด"}
+                    {!hasShopStatus
+                      ? "กำลังโหลดสถานะ..."
+                      : status
+                        ? "ร้านเปิด"
+                        : "ร้านปิด"}
                   </Button>
                 </Col>
               </Row>

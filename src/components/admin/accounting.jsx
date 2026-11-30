@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef } from "react";
+import React, { useState, useEffect, useContext, useRef, useCallback } from "react";
 import { Row, Col, Form, Button, Card } from 'react-bootstrap'
 import { http } from "../../http";
 import { AuthData } from "../../ContextData";
@@ -96,7 +96,9 @@ const Accounting = () => {
         }
     };
 
-    const getData = async () => {
+    const getData = useCallback(async () => {
+        if (!shop_id) return;
+
         let total = 0;
         await http.get(`/account?date=${date}&shop_id=${shop_id}`)
             .then((data) => {
@@ -109,7 +111,7 @@ const Accounting = () => {
                     setOutcome(total);
                 }
             })
-    }
+    }, [date, shop_id]);
 
     const deleteOutcome = async (id) => {
         try {
@@ -167,11 +169,7 @@ const Accounting = () => {
 
     useEffect(() => {
         getData();
-    }, [])
-
-    useEffect(() => {
-        getData();
-    }, [date])
+    }, [getData])
 
     useEffect(() => {
         if (listname === "" && listnameInputRef.current) {

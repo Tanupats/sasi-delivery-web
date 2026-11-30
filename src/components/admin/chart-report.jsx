@@ -157,6 +157,52 @@ const SalesChart = () => {
     getReport();
   }, []);
 
+  const openSummaryModal = async () => {
+    const summaryDate = getToday();
+    const shopId = localStorage.getItem("shopId");
+
+    if (!shopId) {
+      await Swal.fire({
+        icon: "info",
+        title: "กำลังโหลดข้อมูลร้านค้า",
+        text: "กรุณารอสักครู่แล้วลองอีกครั้ง",
+        confirmButtonText: "ตกลง",
+      });
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("token");
+      const [salesRes, expenseRes] = await Promise.all([
+        http.post(
+          "/bills/searchByDate",
+          { startDate: summaryDate, shop_id: shopId },
+          { headers: { apikey: token } },
+        ),
+        http.get(`/account?date=${summaryDate}&shop_id=${shopId}`),
+      ]);
+      const expenseAmount = expenseRes.data.reduce(
+        (total, row) => total + Number(row.total),
+        0,
+      );
+      console.log("Sales:", salesRes.data.total, "Expense:", expenseAmount);
+      setSummaryForm({
+        summary_date: summaryDate,
+        sales_amount: String(salesRes.data.total),
+        expense_amount: String(expenseAmount),
+      });
+    } catch {
+      await Swal.fire({
+        icon: "error",
+        title: "ดึงข้อมูลไม่สำเร็จ",
+        text: "ไม่สามารถดึงยอดขายและค่าใช้จ่ายวันนี้ได้",
+        confirmButtonText: "ตกลง",
+      });
+    }
+
+    setShowSummaryModal(true);
+  };
+
   return (
     <Card className="mt-3 shadow-sm border-0" style={{ overflow: "hidden" }}>
       <Card.Body>
@@ -167,7 +213,7 @@ const SalesChart = () => {
             <Button
               className="mt-2"
               variant="primary"
-              onClick={() => setShowSummaryModal(true)}
+              onClick={openSummaryModal}
             >
               บันทึกสรุปยอด
             </Button>
@@ -320,7 +366,11 @@ const SalesChart = () => {
             >
               ยกเลิก
             </Button>
-            <Button type="submit" variant="primary" disabled={savingSummary}>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={savingSummary}
+            >
               {savingSummary ? "กำลังบันทึก..." : "บันทึก"}
             </Button>
           </Modal.Footer>

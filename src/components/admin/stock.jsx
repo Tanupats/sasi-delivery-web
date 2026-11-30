@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useCallback } from "react";
 import { Row, Col, Card, Button, Form, Modal,Badge } from "react-bootstrap";
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -30,17 +30,16 @@ const Stock = () => {
     const handleClose = () => setShow(false);
     const handleCloseAdd = () => setShowAdd(false);
 
-    const getData = async () => {
-        if (shopId !== null) {
-            await http.get(`/stock?shop_id=${shopId}`)
-                .then((data) => {
-                    if (data) {
-                        setData(data.data);
-                    }
-                })
-        }
+    const getData = useCallback(async () => {
+        if (!shopId) return;
 
-    }
+        await http.get(`/stock?shop_id=${shopId}`)
+            .then((data) => {
+                if (data) {
+                    setData(data.data);
+                }
+            })
+    }, [shopId]);
 
     const postData = async () => {
         const body = {
@@ -162,7 +161,7 @@ const Stock = () => {
 
     useEffect(() => {
         getData();
-    }, [])
+    }, [getData])
 
     return (
         <>
