@@ -15,6 +15,7 @@ const Orders = () => {
   const [report, setReport] = useState([]);
   const [statusOrder, setStatusOrder] = useState([]);
   const [statusActive, setStatusActive] = useState("ใหม่");
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
 
   const getMenuReport = async (status) => {
     setReport([]);
@@ -221,6 +222,11 @@ const Orders = () => {
     getOrderStatus();
   }, [shop, orderState]);
 
+  useEffect(() => {
+    const intervalId = setInterval(() => setCurrentTime(Date.now()), 60_000);
+    return () => clearInterval(intervalId);
+  }, []);
+
   return (
     <>
       <Row className="mt-3">
@@ -355,6 +361,19 @@ const Orders = () => {
                                   <strong>{moment(item.timeOrder).format("HH:mm")} น.</strong>
                                 </div>
                                 <small>{moment(item.timeOrder).format("DD-MM-YYYY")}</small>
+                                {moment(item.timeOrder).isValid() && (
+                                  <small className="order-elapsed when-print">
+                                    {moment(currentTime).diff(
+                                      item.timeOrder,
+                                      "hours",
+                                    ) < 1
+                                      ? "ผ่านมาไม่ถึง 1 ชั่วโมง"
+                                      : `ผ่านมา ${moment(currentTime).diff(
+                                          item.timeOrder,
+                                          "hours",
+                                        )} ชั่วโมง`}
+                                  </small>
+                                )}
                               </div>
                               <div className="order-card-tags when-print">
                                 {item?.printStatus ? (
