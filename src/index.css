@@ -9,6 +9,72 @@ body{
     font-family: 'Kanit', sans-serif;
 }
 
+:root {
+  --brand-orange: #fd720d;
+  --brand-orange-hover: #e56508;
+}
+
+.btn {
+  border-radius: 0.75rem;
+  font-weight: 500;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.btn:focus-visible {
+  box-shadow: 0 0 0 0.22rem rgba(253, 114, 13, 0.25);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--brand-orange);
+  --bs-btn-border-color: var(--brand-orange);
+  --bs-btn-hover-bg: var(--brand-orange-hover);
+  --bs-btn-hover-border-color: #d85e00;
+  --bs-btn-active-bg: #d85e00;
+  --bs-btn-active-border-color: #cc5800;
+  --bs-btn-disabled-bg: var(--brand-orange);
+  --bs-btn-disabled-border-color: var(--brand-orange);
+  --bs-btn-focus-shadow-rgb: 253, 114, 13;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--brand-orange-hover);
+  --bs-btn-border-color: var(--brand-orange);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--brand-orange);
+  --bs-btn-hover-border-color: var(--brand-orange);
+  --bs-btn-active-bg: var(--brand-orange-hover);
+  --bs-btn-active-border-color: #d85e00;
+  --bs-btn-focus-shadow-rgb: 253, 114, 13;
+}
+
+button:not(.btn):not(.MuiButton-root) {
+  border-radius: 0.75rem;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.MuiButton-root {
+  border-radius: 0.75rem !important;
+  text-transform: none;
+}
+
+button.MuiButton-root.MuiButton-containedPrimary {
+  background-color: var(--brand-orange);
+}
+
+button.MuiButton-root.MuiButton-containedPrimary:hover {
+  background-color: var(--brand-orange-hover);
+}
+
+button.MuiButton-root.MuiButton-outlinedPrimary {
+  color: var(--brand-orange-hover);
+  border-color: var(--brand-orange);
+}
+
+button.MuiButton-root.MuiButton-outlinedPrimary:hover {
+  border-color: var(--brand-orange-hover);
+  background-color: rgba(253, 114, 13, 0.08);
+}
+
 .title{
     color: rgb(46, 46, 46);
 }

@@ -360,154 +360,138 @@ const Products = () => {
         </Card.Body>
       </Card>
 
-      <Modal size="lg" show={show} onHide={handleClose}>
+      <Modal
+        size="lg"
+        centered
+        scrollable
+        show={show}
+        onHide={handleClose}
+        className="product-edit-modal"
+      >
         <Modal.Header closeButton>
-          <Modal.Title>แก้ไขข้อมูลสินค้า</Modal.Title>
+          <div>
+            <Modal.Title>แก้ไขข้อมูลสินค้า</Modal.Title>
+            <p className="product-edit-subtitle">
+              ปรับรายละเอียด รูปภาพ และตัวเลือกของเมนู
+            </p>
+          </div>
         </Modal.Header>
         <Modal.Body>
-          <Form>
-            <Row>
-              <Col md={12} xs={12}>
-                <Card
-                  style={{
-                    height: "auto",
-                    marginBottom: "10px",
-                    padding: "10px",
-                  }}
-                >
-                  <Card.Body className="p-0">
-                    <Row>
-                      <Col md={6} xs={6}>
-                        <Image
-                          style={{ width: "100%", objectFit: "cover" }}
-                          src={
-                            imagePreview ||
-                            `${import.meta.env.VITE_API_URL}/images/${data.img}`
-                          }
-                        />
+          <Form className="product-edit-form">
+            <Row className="g-4">
+              <Col md={5}>
+                <div className="product-edit-image-panel">
+                  <div className="product-edit-image-frame">
+                    {(imagePreview || data.img) ? (
+                      <Image
+                        className="product-edit-image"
+                        src={
+                          imagePreview ||
+                          `${import.meta.env.VITE_API_URL}/images/${data.img}`
+                        }
+                        alt={data?.foodname || "รูปภาพสินค้า"}
+                      />
+                    ) : (
+                      <div className="product-edit-image-placeholder">
+                        ยังไม่มีรูปภาพสินค้า
+                      </div>
+                    )}
+                    {imagePreview && (
+                      <Button
+                        type="button"
+                        variant="light"
+                        className="product-edit-image-remove"
+                        onClick={handleRemoveImage}
+                        aria-label="นำรูปภาพที่เลือกออก"
+                        title="นำรูปภาพออก"
+                      >
+                        ×
+                      </Button>
+                    )}
+                  </div>
 
-                        <div className="mt-3" style={{ textAlign: "center" }}>
-                          <Button
-                            variant="outlined"
-                            color="primary"
-                            fullWidth
-                            onClick={() => fileInputRef.current?.click()}
-                            style={{
-                              textTransform: "none",
-                              fontWeight: "bold",
-                              marginBottom: "10px",
-                              borderColor: "#1976d2",
-                              color: "#1976d2",
-                              borderWidth: "2px",
-                            }}
-                          >
-                            <CloudUploadIcon style={{ color: "#1976d2" }} />{" "}
-                            อัพโหลดรูปภาพ
-                          </Button>
-
-                          <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/*"
-                            onChange={handleImageChange}
-                            style={{ display: "none" }}
-                          />
-
-                          {imagePreview && (
-                            <div style={{ position: "relative" }}>
-                              <Button
-                                size="small"
-                                color="error"
-                                variant="contained"
-                                onClick={handleRemoveImage}
-                                style={{
-                                  position: "absolute",
-                                  top: -50,
-                                  right: 8,
-                                  minWidth: "auto",
-                                  width: 32,
-                                  height: 32,
-                                  borderRadius: "50%",
-                                  padding: 0,
-                                }}
-                              >
-                                ×
-                              </Button>
-                            </div>
-                          )}
-
-                          {selectedImage && (
-                            <p
-                              style={{
-                                fontSize: "12px",
-                                color: "#666",
-                                marginTop: "8px",
-                              }}
-                            >
-                              ไฟล์: {selectedImage}
-                            </p>
-                          )}
-                        </div>
-                      </Col>
-                      <Col md={6} xs={6}>
-                        <Form.Group>
-                          <Form.Label>เมนู </Form.Label>
-                          <Form.Control
-                            type="text"
-                            onChange={(e) =>
-                              setData({ ...data, foodname: e.target.value })
-                            }
-                            defaultValue={data?.foodname}
-                          />
-                        </Form.Group>
-                        <Form.Group>
-                          <Form.Label>ราคา </Form.Label>
-
-                          <Form.Control
-                            onChange={(e) =>
-                              setData({ ...data, Price: e.target.value })
-                            }
-                            type="text"
-                            defaultValue={data?.Price}
-                          />
-                        </Form.Group>
-                        <Form.Group>
-                          <Form.Label>หมายเหตุ </Form.Label>
-                          <Form.Control
-                            placeholder="หมายเหตุเพิ่มเติม เช่น เมนูแนะนำ, เมนูใหม่ ฯลฯ"
-                            onChange={(e) =>
-                              setData({ ...data, notes: e.target.value })
-                            }
-                            type="text"
-                            defaultValue={data?.notes}
-                          />
-                        </Form.Group>
-                        <Form.Group>
-                          <Form.Label>ตัวเลือกเพิ่มเติม</Form.Label>
-                          <Form.Select
-                            value={data?.option_menu || "N"}
-                            onChange={(e) =>
-                              setData({ ...data, option_menu: e.target.value })
-                            }
-                          >
-                            <option value="N">ไม่แสดง</option>
-                            <option value="Y">แสดง</option>
-                          </Form.Select>
-                        </Form.Group>
-                      </Col>
-                    </Row>
-                  </Card.Body>
-                </Card>
+                  <Button
+                    type="button"
+                    variant="outline-primary"
+                    className="product-edit-upload-button"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <CloudUploadIcon fontSize="small" />
+                    เลือกรูปภาพสินค้า
+                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="product-edit-file-input"
+                    aria-label="เลือกรูปภาพสินค้า"
+                  />
+                  {selectedImage && (
+                    <p className="product-edit-file-name">
+                      ไฟล์ที่เลือก: {selectedImage}
+                    </p>
+                  )}
+                </div>
+              </Col>
+              <Col md={7}>
+                <div className="product-edit-fields">
+                  <Form.Group>
+                    <Form.Label>ชื่อเมนู</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={data?.foodname ?? ""}
+                      onChange={(e) =>
+                        setData({ ...data, foodname: e.target.value })
+                      }
+                    />
+                  </Form.Group>
+                  <Form.Group>
+                    <Form.Label>ราคา</Form.Label>
+                    <Form.Control
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={data?.Price ?? ""}
+                      onChange={(e) =>
+                        setData({ ...data, Price: e.target.value })
+                      }
+                    />
+                  </Form.Group>
+                  <Form.Group>
+                    <Form.Label>หมายเหตุ</Form.Label>
+                    <Form.Control
+                      placeholder="เช่น เมนูแนะนำ หรือเมนูใหม่"
+                      type="text"
+                      value={data?.notes ?? ""}
+                      onChange={(e) =>
+                        setData({ ...data, notes: e.target.value })
+                      }
+                    />
+                  </Form.Group>
+                  <Form.Group>
+                    <Form.Label>ตัวเลือกเพิ่มเติม</Form.Label>
+                    <Form.Select
+                      value={data?.option_menu || "N"}
+                      onChange={(e) =>
+                        setData({ ...data, option_menu: e.target.value })
+                      }
+                    >
+                      <option value="N">ไม่แสดง</option>
+                      <option value="Y">แสดง</option>
+                    </Form.Select>
+                  </Form.Group>
+                </div>
               </Col>
             </Row>
           </Form>
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="success" onClick={() => updateData()}>
+          <Button variant="primary" onClick={() => updateData()}>
             บันทึก
           </Button>
-          <Button variant="danger" onClick={handleClose}>
+          <Button variant="outline-secondary" onClick={handleClose}>
             ยกเลิก
           </Button>
         </Modal.Footer>

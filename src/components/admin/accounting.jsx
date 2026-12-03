@@ -20,7 +20,7 @@ const Accounting = () => {
     const [listname, setListName] = useState("");
     const [quantity, setQuantity] = useState(1);
     const [Price, setPrice] = useState("");
-    const [weight, setWeight] = useState(0.0);
+    //const [weight, setWeight] = useState(0.0);
     const [date, setDate] = useState(moment(new Date()).format('YYYY-MM-DD'))
     const [tempItems, setTempItems] = useState([]);
     const { shop_id } = shop;
@@ -43,8 +43,8 @@ const Accounting = () => {
         
         const newItem = {
             listname: listname,
-            quantity: quantityValue,
-            Price: priceValue,
+            quantity: String(quantityValue),
+            Price: String(priceValue),
             total: sum,
             date_account: new Date(date).toISOString(),
             shop_id: shop_id,
@@ -61,6 +61,18 @@ const Accounting = () => {
         setTempItems(updated);
     };
 
+    const updateTempItem = (index, field, value) => {
+        setTempItems((items) => items.map((item, itemIndex) => {
+            if (itemIndex !== index) return item;
+
+            const updatedItem = { ...item, [field]: value };
+            if (field === "quantity" || field === "Price") {
+                updatedItem.total = Number(updatedItem.quantity) * Number(updatedItem.Price);
+            }
+            return updatedItem;
+        }));
+    };
+
     const saveAllOutcome = async () => {
         if (tempItems.length === 0) {
             Swal.fire({
@@ -72,9 +84,31 @@ const Accounting = () => {
             return;
         }
 
+        const hasInvalidItem = tempItems.some((item) =>
+            !item.listname.trim() ||
+            !Number.isFinite(Number(item.quantity)) ||
+            Number(item.quantity) <= 0 ||
+            !Number.isFinite(Number(item.Price)) ||
+            Number(item.Price) <= 0
+        );
+        if (hasInvalidItem) {
+            Swal.fire({
+                title: 'ข้อมูลไม่ถูกต้อง',
+                text: 'กรุณาตรวจสอบรายการ จำนวน และราคาให้มากกว่า 0',
+                icon: 'warning',
+                confirmButtonText: 'ตกลง',
+            });
+            return;
+        }
+
         try {
             for (const item of tempItems) {
-                await http.post('/account', item);
+                await http.post('/account', {
+                    ...item,
+                    quantity: Number(item.quantity),
+                    Price: Number(item.Price),
+                    total: Number(item.quantity) * Number(item.Price),
+                });
             }
             Swal.fire({
                 title: 'บันทึกข้อมูลสำเร็จ!',
@@ -272,9 +306,37 @@ const Accounting = () => {
                                 }}
                             >
                                 <TableCell sx={{ fontWeight: 'bold' }}>{index + 1}</TableCell>
-                                <TableCell align="left">{item.listname}</TableCell>
-                                <TableCell align="right">{item.quantity.toLocaleString('th-TH')}</TableCell>
-                                <TableCell align="right">{item.Price.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                                <TableCell align="left">
+                                    <Form.Control
+                                        size="sm"
+                                        type="text"
+                                        value={item.listname}
+                                        aria-label={`รายการที่ ${index + 1}`}
+                                        onChange={(e) => updateTempItem(index, "listname", e.target.value)}
+                                    />
+                                </TableCell>
+                                <TableCell align="right">
+                                    <Form.Control
+                                        size="sm"
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        value={item.quantity}
+                                        aria-label={`จำนวนรายการที่ ${index + 1}`}
+                                        onChange={(e) => updateTempItem(index, "quantity", e.target.value)}
+                                    />
+                                </TableCell>
+                                <TableCell align="right">
+                                    <Form.Control
+                                        size="sm"
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        value={item.Price}
+                                        aria-label={`ราคาต่อหน่วยรายการที่ ${index + 1}`}
+                                        onChange={(e) => updateTempItem(index, "Price", e.target.value)}
+                                    />
+                                </TableCell>
                                 <TableCell align="right" sx={{ color: '#d32f2f', fontWeight: 'bold' }}>{item.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
                                 <TableCell align="center">
                                     <Button variant="contained" color="error" size="small" onClick={() => removeTempItem(index)}>

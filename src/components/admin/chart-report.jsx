@@ -2,6 +2,7 @@ import { Card, Table, Badge, Button, Form, InputGroup, Modal } from "react-boots
 import { useEffect, useRef, useState } from "react";
 import { http } from "../../http";
 import Swal from "sweetalert2";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 
 const getToday = () => {
   const date = new Date();
@@ -10,13 +11,24 @@ const getToday = () => {
   return `${date.getFullYear()}-${month}-${day}`;
 };
 
+const formatMonth = (value) => {
+  const [year, month] = value.split("-");
+  return new Intl.DateTimeFormat("th-TH", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(Number(year), Number(month) - 1, 1));
+};
+
 const SalesChart = () => {
   const [dayRows, setDayRows] = useState([]);
+  const [selectedMonth, setSelectedMonth] = useState("");
+  const [searchedMonth, setSearchedMonth] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showSummaryModal, setShowSummaryModal] = useState(false);
   const [savingSummary, setSavingSummary] = useState(false);
   const [loadingSummaryData, setLoadingSummaryData] = useState(false);
+  const [deletingSummaryId, setDeletingSummaryId] = useState(null);
   const summaryRequestId = useRef(0);
   const [summaryForm, setSummaryForm] = useState({
     summary_date: getToday(),
@@ -68,7 +80,13 @@ const SalesChart = () => {
   const summaryBalance =
     toNumber(summaryForm.sales_amount) - toNumber(summaryForm.expense_amount);
 
-  const { sales: totalSales, expense: totalExpense } = dayRows.reduce(
+  const visibleRows = searchedMonth
+    ? dayRows.filter(
+        (row) => String(row.summary_date ?? "").slice(0, 7) === searchedMonth,
+      )
+    : dayRows;
+
+  const { sales: totalSales, expense: totalExpense } = visibleRows.reduce(
     (acc, row) => ({
       sales: acc.sales + toNumber(row.sales_amount),
       expense: acc.expense + toNumber(row.expense_amount),
@@ -105,6 +123,64 @@ const SalesChart = () => {
       setLoading(false);
     }
   }
+
+  const deleteSummary = async (id) => {
+    if (id == null) {
+      await Swal.fire({
+        icon: "error",
+        title: "ลบข้อมูลไม่สำเร็จ",
+        text: "ไม่พบรหัสสรุปยอดที่ต้องการลบ",
+        confirmButtonText: "ตกลง",
+      });
+      return;
+    }
+
+    const result = await Swal.fire({
+      title: "ยืนยันการลบสรุปยอด?",
+      text: "ข้อมูลสรุปยอดรายการนี้จะถูกลบ",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#dc3545",
+      cancelButtonColor: "#6c757d",
+      confirmButtonText: "ลบข้อมูล",
+      cancelButtonText: "ยกเลิก",
+    });
+    if (!result.isConfirmed) return;
+
+    setDeletingSummaryId(id);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await http.delete(`/report-balance/${id}`, {
+        headers: { apikey: token },
+      });
+      if (!res?.status || res.status >= 400 || res.data?.status === false) {
+        throw new Error(
+          res?.data?.msg || "ไม่สามารถลบข้อมูลสรุปยอดได้",
+        );
+      }
+
+      await getReport();
+      await Swal.fire({
+        icon: "success",
+        title: "ลบข้อมูลสำเร็จ",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (deleteError) {
+      console.error("Error deleting sales summary:", deleteError);
+      await Swal.fire({
+        icon: "error",
+        title: "ลบข้อมูลไม่สำเร็จ",
+        text:
+          deleteError?.response?.data?.msg ||
+          deleteError.message ||
+          "ไม่สามารถลบข้อมูลสรุปยอดได้",
+        confirmButtonText: "ตกลง",
+      });
+    } finally {
+      setDeletingSummaryId(null);
+    }
+  };
 
   const handleSaveSummary = async (event) => {
     event.preventDefault();
@@ -266,14 +342,82 @@ const SalesChart = () => {
               บันทึกสรุปยอดขาย - ค่าใช้จ่าย
             </Button>
           </div>
-          <Badge bg="success" pill>
-            อัปเดตล่าสุดวันนี้
-          </Badge>
+        
         </div>
 
-        <div className="table-responsive">
-          <Table bordered hover className="align-middle mb-0">
-            <thead style={{ backgroundColor: "#0d6efd", color: "#fff" }}>
+        <Form
+          className="sales-month-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSearchedMonth(selectedMonth);
+          }}
+        >
+          <div className="sales-month-search-copy">
+            <strong>ค้นหาข้อมูลยอดขายรายเดือน</strong>
+           
+          </div>
+          <div className="sales-month-search-controls">
+            <Form.Group
+              controlId="sales-report-month"
+              className="sales-month-search-field"
+            >
+              <Form.Label>เลือกเดือน</Form.Label>
+              <Form.Control
+                type="month"
+                value={selectedMonth}
+                onChange={(event) => setSelectedMonth(event.target.value)}
+              />
+            </Form.Group>
+            <div className="sales-month-search-actions">
+              <Button type="submit" variant="primary" disabled={!selectedMonth}>
+                ค้นหา
+              </Button>
+              <Button
+                type="button"
+                variant="outline-secondary"
+                onClick={() => {
+                  setSelectedMonth("");
+                  setSearchedMonth("");
+                }}
+              >
+                แสดงทั้งหมด
+              </Button>
+            </div>
+          </div>
+        </Form>
+
+        {searchedMonth && !loading && !error && visibleRows.length > 0 && (
+          <section className="sales-month-overview" aria-live="polite">
+            <h6>สรุปยอดประจำเดือน {formatMonth(searchedMonth)}</h6>
+            <div className="sales-month-overview-cards">
+              <div className="sales-month-metric sales-month-metric-sales">
+                <span>ยอดขายรวม</span>
+                <strong>{formatMoney(totalSales)}</strong>
+              </div>
+              <div className="sales-month-metric sales-month-metric-expenses">
+                <span>รายจ่ายรวม</span>
+                <strong>{formatMoney(totalExpense)}</strong>
+              </div>
+              <div
+                className={`sales-month-metric sales-month-metric-balance ${
+                  totalBalance < 0 ? "is-negative" : ""
+                }`}
+              >
+                <span>คงเหลือสุทธิ</span>
+                <strong>{formatMoney(totalBalance)}</strong>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <div className="table-responsive sales-summary-table-wrap">
+          <Table
+            bordered
+            hover
+            striped
+            className="align-middle mb-0 sales-summary-table"
+          >
+            <thead className="sales-summary-table-head">
               <tr>
                 <th>วันที่</th>
                 <th className="text-end">รายได้</th>
@@ -281,31 +425,34 @@ const SalesChart = () => {
                 <th className="text-end">เงินสดคงเหลือ</th>
                 <th className="text-end">คิดเป็น (% ของยอดขาย)</th>
                 <th className="text-center">สถานะ</th>
+                <th className="text-center">จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={6} className="text-center text-muted py-4">
+                  <td colSpan={7} className="text-center text-muted py-4">
                     กำลังโหลดข้อมูล...
                   </td>
                 </tr>
               )}
               {!loading && error && (
                 <tr>
-                  <td colSpan={6} className="text-center text-danger py-4">
+                  <td colSpan={7} className="text-center text-danger py-4">
                     {error}
                   </td>
                 </tr>
               )}
-              {!loading && !error && dayRows.length === 0 && (
+              {!loading && !error && visibleRows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="text-center text-muted py-4">
-                    ไม่พบข้อมูลรายงาน
+                  <td colSpan={7} className="text-center text-muted py-4">
+                    {searchedMonth
+                      ? "ไม่พบข้อมูลรายงานในเดือนที่เลือก"
+                      : "ไม่พบข้อมูลรายงาน"}
                   </td>
                 </tr>
               )}
-              {!loading && dayRows.map((row, index) => {
+              {!loading && visibleRows.map((row, index) => {
                 let sales = toNumber(row.sales_amount);
                 let expense = toNumber(row.expense_amount);
                 let balance = sales - expense;
@@ -314,7 +461,7 @@ const SalesChart = () => {
                   <tr key={`${row.id ?? row.summary_date}-${index}`}>
                     <td>
                       <div className="fw-semibold">{formatDate(row.summary_date)}</div>
-                      <small className="text-muted">สรุปรายวัน</small>
+                      <small className="text-muted">ดูข้อมูลการขาย</small>
                     </td>
                     <td className="text-end text-success fw-semibold">
                       {formatMoney(sales)}
@@ -322,7 +469,7 @@ const SalesChart = () => {
                     <td className="text-end text-danger fw-semibold">
                       {formatMoney(expense)}
                     </td>
-                    <td className={`text-end fw-bold ${balance >= 0 ? "text-primary" : "text-danger"}`}>
+                    <td className="text-end fw-bold sales-balance-positive">
                       {formatMoney(balance)}
                     </td>
                     <td className="text-end">
@@ -333,25 +480,41 @@ const SalesChart = () => {
                         {rating.label}
                       </Badge>
                     </td>
+                    <td className="text-center">
+                      <Button
+                        type="button"
+                        variant="outline-danger"
+                        size="sm"
+                        aria-label={`ลบสรุปยอดวันที่ ${formatDate(row.summary_date)}`}
+                        title="ลบสรุปยอด"
+                        disabled={deletingSummaryId != null || row.id == null}
+                        onClick={() => deleteSummary(row.id)}
+                      >
+                        <DeleteOutlineIcon fontSize="small" />
+                      </Button>
+                    </td>
                   </tr>
                 );
               })}
-              <tr className="table-light fw-bold">
-                <td>รวม</td>
-                <td className="text-end text-success">{formatMoney(totalSales)}</td>
-                <td className="text-end text-danger">{formatMoney(totalExpense)}</td>
-                <td className="text-end text-primary">
-                  {formatMoney(totalBalance)}
-                </td>
-                <td className="text-end">
-                  {formatBalancePercentage(totalBalance, totalSales)}
-                </td>
-                <td className="text-center">
-                  <Badge bg={totalRating.variant} pill>
-                    {totalRating.label}
-                  </Badge>
-                </td>
-              </tr>
+              {visibleRows.length > 0 && (
+                <tr className="sales-summary-total-row fw-bold">
+                  <td>รวม</td>
+                  <td className="text-end text-success">{formatMoney(totalSales)}</td>
+                  <td className="text-end text-danger">{formatMoney(totalExpense)}</td>
+                  <td className="text-end sales-balance-positive">
+                    {formatMoney(totalBalance)}
+                  </td>
+                  <td className="text-end">
+                    {formatBalancePercentage(totalBalance, totalSales)}
+                  </td>
+                  <td className="text-center">
+                    <Badge bg={totalRating.variant} pill>
+                      {totalRating.label}
+                    </Badge>
+                  </td>
+                  <td />
+                </tr>
+              )}
             </tbody>
           </Table>
         </div>
@@ -365,7 +528,7 @@ const SalesChart = () => {
       >
         <Form onSubmit={handleSaveSummary}>
           <Modal.Header closeButton>
-            <Modal.Title>บันทึกสรุปยอด</Modal.Title>
+            <Modal.Title>บันทึกสรุปยอด - ค่าใช้จ่าย</Modal.Title>
           </Modal.Header>
           <Modal.Body>
             <Form.Group className="mb-3">
@@ -427,7 +590,7 @@ const SalesChart = () => {
               }`}
               aria-live="polite"
             >
-              <div className="text-muted small">เงินคงเหลือ (ยอดขาย - ค่าใช้จ่าย)</div>
+              <div className="text-muted small">เงินสดคงเหลือ (ยอดขาย - ค่าใช้จ่าย)</div>
               <div
                 className={`fs-4 fw-bold ${
                   summaryBalance >= 0 ? "text-success" : "text-danger"
