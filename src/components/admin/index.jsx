@@ -337,7 +337,7 @@ const Admin = () => {
                 </Card.Body>{" "}
               </Card>{" "}
             </Col>{" "} */}
-            <Col md={12} className="mt-2">
+            {/* <Col md={12} className="mt-2">
               {" "}
               <Card className="text-center">
                 {" "}
@@ -349,7 +349,7 @@ const Admin = () => {
                   </Card.Title>{" "}
                 </Card.Body>{" "}
               </Card>{" "}
-            </Col>{" "}
+            </Col>{" "} */}
             <Col md={12}>
               <SalesChart />
             </Col>

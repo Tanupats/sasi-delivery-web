@@ -1,5 +1,5 @@
-import { Card, Table, Badge, Button, Form, Modal } from "react-bootstrap";
-import { useEffect, useState } from "react";
+import { Card, Table, Badge, Button, Form, InputGroup, Modal } from "react-bootstrap";
+import { useEffect, useRef, useState } from "react";
 import { http } from "../../http";
 import Swal from "sweetalert2";
 
@@ -16,6 +16,8 @@ const SalesChart = () => {
   const [error, setError] = useState("");
   const [showSummaryModal, setShowSummaryModal] = useState(false);
   const [savingSummary, setSavingSummary] = useState(false);
+  const [loadingSummaryData, setLoadingSummaryData] = useState(false);
+  const summaryRequestId = useRef(0);
   const [summaryForm, setSummaryForm] = useState({
     summary_date: getToday(),
     sales_amount: "",
@@ -26,7 +28,7 @@ const SalesChart = () => {
     new Intl.NumberFormat("th-TH", {
       style: "currency",
       currency: "THB",
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(value || 0);
 
   const formatBalancePercentage = (balance, sales) =>
@@ -42,9 +44,29 @@ const SalesChart = () => {
   };
 
   const toNumber = (value) => {
-    const number = Number(value);
+    const number = Number(
+      typeof value === "string" ? value.replace(/,/g, "") : value,
+    );
     return Number.isFinite(number) ? number : 0;
   };
+  const formatAmountInput = (value) => {
+    const [integerPart, decimalPart] = String(value).split(".");
+    const groupedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return decimalPart === undefined
+      ? groupedInteger
+      : `${groupedInteger}.${decimalPart}`;
+  };
+  const handleAmountChange = (field, value) => {
+    const normalizedValue = value.replace(/,/g, "");
+    if (!/^\d*\.?\d*$/.test(normalizedValue)) return;
+
+    setSummaryForm((form) => ({
+      ...form,
+      [field]: formatAmountInput(normalizedValue),
+    }));
+  };
+  const summaryBalance =
+    toNumber(summaryForm.sales_amount) - toNumber(summaryForm.expense_amount);
 
   const { sales: totalSales, expense: totalExpense } = dayRows.reduce(
     (acc, row) => ({
@@ -86,8 +108,8 @@ const SalesChart = () => {
 
   const handleSaveSummary = async (event) => {
     event.preventDefault();
-    const salesAmount = Number(summaryForm.sales_amount);
-    const expenseAmount = Number(summaryForm.expense_amount);
+    const salesAmount = Number(summaryForm.sales_amount.replace(/,/g, ""));
+    const expenseAmount = Number(summaryForm.expense_amount.replace(/,/g, ""));
 
     if (
       !summaryForm.summary_date ||
@@ -157,20 +179,16 @@ const SalesChart = () => {
     getReport();
   }, []);
 
-  const openSummaryModal = async () => {
-    const summaryDate = getToday();
+  const loadSummaryForDate = async (summaryDate) => {
+    const requestId = ++summaryRequestId.current;
     const shopId = localStorage.getItem("shopId");
 
-    if (!shopId) {
-      await Swal.fire({
-        icon: "info",
-        title: "กำลังโหลดข้อมูลร้านค้า",
-        text: "กรุณารอสักครู่แล้วลองอีกครั้ง",
-        confirmButtonText: "ตกลง",
-      });
+    if (!summaryDate || !shopId) {
+      setLoadingSummaryData(false);
       return;
     }
 
+    setLoadingSummaryData(true);
     try {
       const token = localStorage.getItem("token");
       const [salesRes, expenseRes] = await Promise.all([
@@ -185,22 +203,52 @@ const SalesChart = () => {
         (total, row) => total + Number(row.total),
         0,
       );
-      console.log("Sales:", salesRes.data.total, "Expense:", expenseAmount);
-      setSummaryForm({
-        summary_date: summaryDate,
-        sales_amount: String(salesRes.data.total),
-        expense_amount: String(expenseAmount),
-      });
-    } catch {
+      if (requestId === summaryRequestId.current) {
+        setSummaryForm((form) => ({
+          ...form,
+          sales_amount: formatAmountInput(String(salesRes.data.total ?? 0)),
+          expense_amount: formatAmountInput(String(expenseAmount)),
+        }));
+      }
+    } catch (fetchError) {
+      if (requestId === summaryRequestId.current) {
+        await Swal.fire({
+          icon: "error",
+          title: "ดึงข้อมูลไม่สำเร็จ",
+          text:
+            fetchError?.response?.data?.msg ||
+            "ไม่สามารถดึงยอดขายและค่าใช้จ่ายของวันที่เลือกได้",
+          confirmButtonText: "ตกลง",
+        });
+      }
+    } finally {
+      if (requestId === summaryRequestId.current) {
+        setLoadingSummaryData(false);
+      }
+    }
+  };
+
+  const openSummaryModal = async () => {
+    const summaryDate = getToday();
+    const shopId = localStorage.getItem("shopId");
+
+    if (!shopId) {
       await Swal.fire({
-        icon: "error",
-        title: "ดึงข้อมูลไม่สำเร็จ",
-        text: "ไม่สามารถดึงยอดขายและค่าใช้จ่ายวันนี้ได้",
+        icon: "info",
+        title: "กำลังโหลดข้อมูลร้านค้า",
+        text: "กรุณารอสักครู่แล้วลองอีกครั้ง",
         confirmButtonText: "ตกลง",
       });
+      return;
     }
 
+    setSummaryForm({
+      summary_date: summaryDate,
+      sales_amount: "",
+      expense_amount: "",
+    });
     setShowSummaryModal(true);
+    loadSummaryForDate(summaryDate);
   };
 
   return (
@@ -215,7 +263,7 @@ const SalesChart = () => {
               variant="primary"
               onClick={openSummaryModal}
             >
-              บันทึกสรุปยอด
+              บันทึกสรุปยอดขาย - ค่าใช้จ่าย
             </Button>
           </div>
           <Badge bg="success" pill>
@@ -326,52 +374,85 @@ const SalesChart = () => {
                 type="date"
                 required
                 value={summaryForm.summary_date}
-                onChange={(event) =>
-                  setSummaryForm((form) => ({ ...form, summary_date: event.target.value }))
-                }
+                onChange={(event) => {
+                  const summaryDate = event.target.value;
+                  setSummaryForm((form) => ({
+                    ...form,
+                    summary_date: summaryDate,
+                    sales_amount: "",
+                    expense_amount: "",
+                  }));
+                  loadSummaryForDate(summaryDate);
+                }}
               />
+              {loadingSummaryData && (
+                <Form.Text className="text-muted">กำลังดึงยอดขายและรายจ่าย...</Form.Text>
+              )}
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label>ยอดขาย (บาท)</Form.Label>
-              <Form.Control
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={summaryForm.sales_amount}
-                onChange={(event) =>
-                  setSummaryForm((form) => ({ ...form, sales_amount: event.target.value }))
-                }
-              />
+              <InputGroup>
+                <Form.Control
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={summaryForm.sales_amount}
+                  onChange={(event) =>
+                    handleAmountChange("sales_amount", event.target.value)
+                  }
+                />
+                <InputGroup.Text>บาท</InputGroup.Text>
+              </InputGroup>
             </Form.Group>
             <Form.Group>
               <Form.Label>ค่าใช้จ่าย (บาท)</Form.Label>
-              <Form.Control
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={summaryForm.expense_amount}
-                onChange={(event) =>
-                  setSummaryForm((form) => ({ ...form, expense_amount: event.target.value }))
-                }
-              />
+              <InputGroup>
+                <Form.Control
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={summaryForm.expense_amount}
+                  onChange={(event) =>
+                    handleAmountChange("expense_amount", event.target.value)
+                  }
+                />
+                <InputGroup.Text>บาท</InputGroup.Text>
+              </InputGroup>
             </Form.Group>
+            <div
+              className={`mt-3 p-3 rounded-3 border ${
+                summaryBalance >= 0
+                  ? "bg-success-subtle border-success-subtle"
+                  : "bg-danger-subtle border-danger-subtle"
+              }`}
+              aria-live="polite"
+            >
+              <div className="text-muted small">เงินคงเหลือ (ยอดขาย - ค่าใช้จ่าย)</div>
+              <div
+                className={`fs-4 fw-bold ${
+                  summaryBalance >= 0 ? "text-success" : "text-danger"
+                }`}
+              >
+                {formatMoney(summaryBalance)}
+              </div>
+            </div>
           </Modal.Body>
-          <Modal.Footer className="justify-content-start">
+          <Modal.Footer className="justify-content-between">
             <Button
-              variant="secondary"
+              type="submit"
+              variant="primary"
+              className="px-4 rounded-pill shadow-sm"
+              disabled={savingSummary || loadingSummaryData}
+            >
+              {savingSummary ? "กำลังบันทึก..." : "บันทึก"}
+            </Button>
+            <Button
+              variant="outline-secondary"
+              className="px-4 rounded-pill"
               onClick={() => setShowSummaryModal(false)}
               disabled={savingSummary}
             >
               ยกเลิก
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={savingSummary}
-            >
-              {savingSummary ? "กำลังบันทึก..." : "บันทึก"}
             </Button>
           </Modal.Footer>
         </Form>
