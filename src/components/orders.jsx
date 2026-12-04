@@ -44,17 +44,7 @@ const Orders = () => {
   };
 
   const handlePrint = async (billId, id) => {
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) {
-      await Swal.fire(
-        "ไม่สามารถเปิดหน้าพิมพ์ได้",
-        "กรุณาอนุญาตให้เว็บไซต์เปิดหน้าต่างใหม่",
-        "error",
-      );
-      return;
-    }
-    printWindow.document.title = "กำลังเตรียมใบเสร็จ";
-    printWindow.document.body.textContent = "กำลังเตรียมใบเสร็จสำหรับพิมพ์...";
+    let printFrame;
 
     const now = new Date();
     const hours = now.getHours().toString().padStart(2, "0");
@@ -70,7 +60,22 @@ const Orders = () => {
         throw new Error(`Could not find order ${id} to print`);
       }
 
-      const printDocument = printWindow.document;
+      printFrame = document.createElement("iframe");
+      printFrame.setAttribute("aria-hidden", "true");
+      printFrame.style.position = "fixed";
+      printFrame.style.right = "0";
+      printFrame.style.bottom = "0";
+      printFrame.style.width = "0";
+      printFrame.style.height = "0";
+      printFrame.style.border = "0";
+      document.body.appendChild(printFrame);
+
+      const printWindow = printFrame.contentWindow;
+      const printDocument = printFrame.contentDocument;
+      if (!printWindow || !printDocument) {
+        throw new Error("Could not create a document for printing");
+      }
+
       printDocument.open();
       printDocument.write("<!doctype html><html><head></head><body></body></html>");
       printDocument.close();
@@ -123,6 +128,11 @@ const Orders = () => {
 
       await Promise.all(stylesheetLoads);
       await printDocument.fonts.ready;
+      printWindow.addEventListener(
+        "afterprint",
+        () => printFrame.remove(),
+        { once: true },
+      );
       printWindow.requestAnimationFrame(() => {
         printWindow.requestAnimationFrame(() => {
           printWindow.focus();
@@ -130,7 +140,7 @@ const Orders = () => {
         });
       });
     } catch (error) {
-      printWindow.close();
+      printFrame?.remove();
       console.error("Failed to prepare order for printing", error);
       await Swal.fire(
         "เกิดข้อผิดพลาด",
