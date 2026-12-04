@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef, useCallback } from "react";
+import React, { useState, useEffect, useContext, useCallback } from "react";
 import { Row, Col, Form, Button, Card } from 'react-bootstrap'
 import { http } from "../../http";
 import { AuthData } from "../../ContextData";
@@ -15,20 +15,21 @@ import Swal from 'sweetalert2';
 const Accounting = () => {
     const { shop } = useContext(AuthData);
     const [data, setData] = useState([]);
+    const [stockItems, setStockItems] = useState([]);
     const [outcome, setOutcome] = useState(0);
     const token = localStorage.getItem("token");
     const [listname, setListName] = useState("");
+    const [isCustomItem, setIsCustomItem] = useState(false);
     const [quantity, setQuantity] = useState(1);
     const [Price, setPrice] = useState("");
     //const [weight, setWeight] = useState(0.0);
     const [date, setDate] = useState(moment(new Date()).format('YYYY-MM-DD'))
     const [tempItems, setTempItems] = useState([]);
     const { shop_id } = shop;
-    const listnameInputRef = useRef(null);
 
     const addItem = (e) => {
         e.preventDefault();
-        if (!listname || quantity <= 0 || Price <= 0) {
+        if (!listname.trim() || quantity <= 0 || Price <= 0) {
             Swal.fire({
                 title: 'ข้อมูลไม่ครบถ้วน',
                 text: 'กรุณากรอกรายการ จำนวน และราคาให้ครบถ้วน',
@@ -52,6 +53,7 @@ const Accounting = () => {
         
         setTempItems([...tempItems, newItem]);
         setListName("");
+        setIsCustomItem(false);
         setQuantity(1);
         setPrice(0);
     };
@@ -147,6 +149,23 @@ const Accounting = () => {
             })
     }, [date, shop_id]);
 
+    const getStockItems = useCallback(async () => {
+        if (!shop_id) return;
+
+        try {
+            const response = await http.get(`/stock?shop_id=${shop_id}`);
+            setStockItems(response.data);
+        } catch (error) {
+            console.error('Error loading stock items:', error);
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถโหลดรายการสินค้าในสต็อกได้',
+                icon: 'error',
+                confirmButtonText: 'ตกลง',
+            });
+        }
+    }, [shop_id]);
+
     const deleteOutcome = async (id) => {
         try {
             // แสดง Swal เพื่อยืนยันการลบ
@@ -206,14 +225,8 @@ const Accounting = () => {
     }, [getData])
 
     useEffect(() => {
-        if (listname === "" && listnameInputRef.current) {
-            listnameInputRef.current.focus();
-            listnameInputRef.current.select();
-        }
-    }, [listname])
-
-
-
+        getStockItems();
+    }, [getStockItems]);
 
     return (<>
         <div className="container" >
@@ -233,13 +246,34 @@ const Accounting = () => {
                 <Col md={12}>
                     <Form.Group className="mb-2 mt-2">
                         <Form.Label> รายการ </Form.Label>
-                        <Form.Control 
-                            ref={listnameInputRef}
-                            type="text" 
-                            value={listname} 
-                            placeholder="รายการ" 
-                            onChange={(e) => setListName(e.target.value)} 
-                        />
+                        <Form.Select
+                            required
+                            value={isCustomItem ? "__custom_item__" : listname}
+                            onChange={(e) => {
+                                const selectedItem = e.target.value;
+                                const customSelected = selectedItem === "__custom_item__";
+                                setIsCustomItem(customSelected);
+                                setListName(customSelected ? "" : selectedItem);
+                            }}
+                        >
+                            <option value="">เลือกรายการสินค้า</option>
+                            {stockItems.map((stockItem) => (
+                                <option key={stockItem.id} value={stockItem.name}>
+                                    {stockItem.name}
+                                </option>
+                            ))}
+                            <option value="__custom_item__">รายการอื่น ๆ </option>
+                        </Form.Select>
+                        {isCustomItem && (
+                            <Form.Control
+                                className="mt-2"
+                                required
+                                type="text"
+                                value={listname}
+                                placeholder="พิมพ์ชื่อรายการ"
+                                onChange={(e) => setListName(e.target.value)}
+                            />
+                        )}
                     </Form.Group>
                 </Col>
                 <Col md={6}>

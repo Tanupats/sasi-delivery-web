@@ -7,6 +7,7 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
+import TablePagination from '@mui/material/TablePagination';
 import { http } from "../../http";
 import moment from "moment";
 import { AuthData } from "../../ContextData";
@@ -16,8 +17,11 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import Swal from 'sweetalert2';
 const Stock = () => {
     const [data, setData] = useState([]);
+    const [page, setPage] = useState(0);
+    const [rowsPerPage, setRowsPerPage] = useState(10);
     const [name, setName] = useState("");
     const [item, setIem] = useState(1);
+    const [showCreate, setShowCreate] = useState(false);
     const { shop } = useContext(AuthData);
     const token = localStorage.getItem("token");
     const [show, setShow] = useState(false);
@@ -41,7 +45,8 @@ const Stock = () => {
             })
     }, [shopId]);
 
-    const postData = async () => {
+    const postData = async (e) => {
+        e.preventDefault();
         const body = {
             name: name,
             product_id: "",
@@ -58,6 +63,9 @@ const Stock = () => {
                         confirmButtonText: 'ยืนยัน',
                         timer: 1300
                     });
+                    setShowCreate(false);
+                    setName("");
+                    setIem(1);
                     getData();
                 }
             })
@@ -163,45 +171,48 @@ const Stock = () => {
         getData();
     }, [getData])
 
+    useEffect(() => {
+        const lastPage = Math.max(0, Math.ceil(data.length / rowsPerPage) - 1);
+        if (page > lastPage) {
+            setPage(lastPage);
+        }
+    }, [data.length, page, rowsPerPage]);
+
     return (
         <>
             <Card className="mt-4">
 
 
                 <Card.Body>
-                    <Card.Title> จัดการสต๊อกสินค้า</Card.Title>   <Form>
-                        <Row>
-
-                            <Col md={4}>
-                              
-                                <Form.Control
-                                    required
-                                    onChange={(e) => setName(e.target.value)}
-                                    type="text" placeholder="ชื่อสินค้า" />
-
-
-
-                            </Col>
-                            <Col md={4}>
-                               
-                                <Form.Control
-                                    required
-                                    onChange={(e) => setIem(e.target.value)}
-                                    type="text"
-                                    placeholder="จำนวน" />
-
-                            </Col>
- <Col md={4} >
-                                <Button className="w-50" onClick={() => postData()}> บันทึก </Button>
-                            </Col>
-                        </Row>
-                     
-                    </Form>
+                    <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                        <Card.Title className="mb-0">จัดการสต๊อกสินค้า</Card.Title>
+                        <Button className="align-self-start align-self-sm-auto" onClick={() => setShowCreate(true)}>
+                            <AddIcon /> เพิ่มสินค้า
+                        </Button>
+                    </div>
 
                     <TableContainer component={Paper} className="mt-3">
-                        <Table sx={{ minWidth: 650 }} aria-label="simple table">
+                        <Table
+                            sx={{
+                                minWidth: 650,
+                                '& .MuiTableCell-root': {
+                                    fontSize: '0.875rem',
+                                    fontWeight: 500,
+                                    padding: { xs: '8px', sm: '12px' }
+                                },
+                                '& .MuiTableHead-root .MuiTableCell-root': {
+                                    color: '#fff',
+                                    fontWeight: 'bold'
+                                },
+                                '& .MuiTableCell-root .btn': {
+                                    fontSize: '0.875rem',
+                                    fontWeight: 600
+                                }
+                            }}
+                            aria-label="simple table"
+                        >
                             <TableHead>
-                                <TableRow>
+                                <TableRow sx={{ backgroundColor: '#1976d2' }}>
                                     <TableCell>ลำดับ</TableCell>
                                     <TableCell align="left">รายการ</TableCell>
                                     
@@ -210,13 +221,18 @@ const Stock = () => {
                                 </TableRow>
                             </TableHead>
                             <TableBody>
-                                {data?.length > 0 && data?.map((row, index) => (
+                                {data.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row, index) => (
                                     <TableRow
                                         key={row.account_id}
-                                        sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+                                        sx={{
+                                            '&:nth-of-type(odd)': { backgroundColor: '#f9f9f9' },
+                                            '&:hover': { backgroundColor: '#e3f2fd' },
+                                            '&:last-child td, &:last-child th': { border: 0 },
+                                            transition: 'background-color 0.2s'
+                                        }}
                                     >
                                         <TableCell component="th" scope="row">
-                                            {index + 1}
+                                            {page * rowsPerPage + index + 1}
                                         </TableCell> 
                                           <TableCell align="left">{row.name}</TableCell>
                                         
@@ -225,20 +241,88 @@ const Stock = () => {
                                            <Badge bg={row.stock_quantity > 0 ? "primary" : "danger"}> {row.stock_quantity} </Badge>
                                         </TableCell>
                                         <TableCell align="left">
-                                            <Button variant="primary" onClick={() => onClickRow(row)}> <RemoveIcon /> เบิกใช้ </Button> {' '}
-                                            <Button variant="success" onClick={() => onClickRowAdd(row)}> <AddIcon /> รับเข้าสินค้า </Button> {' '}
-
-                                            <Button variant="danger" onClick={() => deleteData(row.id)} > <DeleteIcon /> ลบ</Button>
+                                            <div className="d-flex flex-column flex-sm-row gap-2">
+                                                <Button variant="success" onClick={() => onClickRowAdd(row)}> <AddIcon /> รับเข้าสินค้า </Button>
+                                                <Button variant="primary" onClick={() => onClickRow(row)}> <RemoveIcon /> เบิกใช้ </Button>
+                                                <Button variant="danger" onClick={() => deleteData(row.id)} > <DeleteIcon /> ลบ</Button>
+                                            </div>
                                         </TableCell>
                                     </TableRow>
 
                                 ))}
                             </TableBody>
                         </Table>
+                        <TablePagination
+                            component="div"
+                            count={data.length}
+                            page={page}
+                            onPageChange={(event, newPage) => setPage(newPage)}
+                            rowsPerPage={rowsPerPage}
+                            onRowsPerPageChange={(event) => {
+                                setRowsPerPage(parseInt(event.target.value, 10));
+                                setPage(0);
+                            }}
+                            rowsPerPageOptions={[10, 25, 50]}
+                            labelRowsPerPage="หน้า"
+                            labelDisplayedRows={({ from, to, count }) => `${from}-${to} จาก ${count}`}
+                            sx={{
+                                '& .MuiTablePagination-toolbar': {
+                                    flexWrap: { xs: 'wrap', sm: 'nowrap' },
+                                    justifyContent: 'flex-start',
+                                    padding: { xs: '8px', sm: '0 16px' }
+                                },
+                                '& .MuiTablePagination-spacer': {
+                                    display: 'none'
+                                },
+                                '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': {
+                                    fontSize: { xs: '0.85rem', sm: '0.875rem' }
+                                }
+                            }}
+                        />
 
                     </TableContainer>
                 </Card.Body>
             </Card>
+
+            <Modal show={showCreate} onHide={() => setShowCreate(false)} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>เพิ่มสินค้าในสต็อก</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <Form id="create-stock-form" onSubmit={postData}>
+                        <Form.Group className="mb-3">
+                            <Form.Label>ชื่อสินค้า</Form.Label>
+                            <Form.Control
+                                required
+                                autoFocus
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="ชื่อสินค้า"
+                            />
+                        </Form.Group>
+                        <Form.Group>
+                            <Form.Label>จำนวน</Form.Label>
+                            <Form.Control
+                                required
+                                min="1"
+                                type="number"
+                                value={item}
+                                onChange={(e) => setIem(e.target.value)}
+                                placeholder="จำนวน"
+                            />
+                        </Form.Group>
+                    </Form>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button form="create-stock-form" type="submit" variant="success">
+                        บันทึก
+                    </Button>
+                    <Button variant="secondary" onClick={() => setShowCreate(false)}>
+                        ยกเลิก
+                    </Button>
+                </Modal.Footer>
+            </Modal>
 
             <Modal size="lg" show={show} onHide={handleClose}>
                 <Modal.Header closeButton>
