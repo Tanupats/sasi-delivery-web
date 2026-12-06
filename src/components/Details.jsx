@@ -180,12 +180,25 @@ const Details = (props) => {
                     style={{
                       border: "none",
                       margin: "0px",
-                      padding: "0px",
+                      padding: "0px 0px 8px",
                       fontSize: "18px",
                     }}
                   >
                     {" "}
-                    X {item.quantity} {item.foodname} {item.price} <br />{" "}
+
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        width: "28px",
+                        height: "28px",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        border: "1px solid #000",
+                      }}
+                    >
+                      X{" "}   {item.quantity}
+                    </span>{" "}
+                    {item.foodname} {item.price} <br />{" "}
                     {item.note !== null ? "[*" + item.note + "]" : ""}{" "}
                   </ListGroup.Item>
                 </Col>
