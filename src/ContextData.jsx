@@ -221,16 +221,23 @@ ${account_payment}`;
   };
 
   const setMenuPichet = (id, data) => {
-    setOldData((prevData) => [...prevData, data]);
+    const originalData = oldData.find((menu) => menu.id === id) || data;
+    setOldData((prevData) =>
+      prevData.some((menu) => menu.id === id)
+        ? prevData
+        : [...prevData, data],
+    );
 
     let newCart = cart.map((item) => {
       if (item.id === id) {
-        let newPrice = parseInt(item.price) + 10;
+        const newPrice = parseInt(originalData.price) + 10;
 
         return {
           ...item,
           price: newPrice,
-          name: item.name.includes("พิเศษ") ? item.name : item.name + "พิเศษ",
+          name: originalData.name.includes("พิเศษ")
+            ? originalData.name
+            : `${originalData.name}พิเศษ`,
         };
       }
       return item;

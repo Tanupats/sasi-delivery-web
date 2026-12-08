@@ -13,6 +13,7 @@ import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
 
 import "leaflet/dist/leaflet.css";
 import { Row, Col, Button } from "react-bootstrap";
+import MyLocationIcon from "@mui/icons-material/MyLocation";
 
 const locationIcon = L.icon({
   iconUrl: markerIconUrl,
@@ -106,13 +107,18 @@ export default function DeliveryLocationMap({ getAddress }) {
   }, [location]);
 
   return (
-    <div>
+    <div className="delivery-location-section">
       <Row>
         <Col md={12} className="text-center">
-          <h6 className="mb-3"> ตำแหน่งของคุณ</h6>
+          <h6 className="delivery-location-title">ปักหมุดตำแหน่งของคุณ</h6>
 
           {!locationResolved ? (
-            <Button onClick={requestCurrentLocation} disabled={isLocating}>
+            <Button
+              className="btn btn-primary mb-3 d-inline-flex align-items-center gap-2"
+              onClick={requestCurrentLocation}
+              disabled={isLocating}
+            >
+              <MyLocationIcon fontSize="small" aria-hidden="true" />
               {isLocating ? "กำลังค้นหาตำแหน่ง..." : "ใช้ตำแหน่งปัจจุบัน"}
             </Button>
           ) : (
@@ -123,10 +129,7 @@ export default function DeliveryLocationMap({ getAddress }) {
                   : DEFAULT_POSITION
               }
               zoom={16}
-              style={{
-                height: "300px",
-                width: "100%",
-              }}
+              className="delivery-location-map"
             >
               <TileLayer
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

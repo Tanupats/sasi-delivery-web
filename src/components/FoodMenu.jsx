@@ -181,21 +181,16 @@ const FoodMenu = () => {
                       >
                         <Card.Body style={{ margin: 0, padding: 0 }}>
                           <Row>
-                            <Col md={4} xs={5}>
+                            <Col md={4} xs={4}>
                               <Image
                                 onClick={() => {
                                   item.status && onSelectMenu(item);
                                 }}
-                                style={{
-                                  width: "100%",
-                                  height: "142px",
-                                  objectFit: "cover",
-                                  borderRadius: "12px",
-                                }}
+                                className="food-menu-card__image"
                                 src={`${api_url}/images/${item.img}`}
                               />
                             </Col>
-                            <Col md={5} xs={4} className="food-menu-card__details p-2">
+                            <Col md={5} xs={5} className="food-menu-card__details p-2">
                               <h6 className="food-menu-card__name">{item.foodname}</h6>
                               <h6 className="food-menu-card__price">{item.Price} ฿</h6>
                               {item.notes ? (

@@ -9,6 +9,7 @@ import {
   Form,
   Alert,
   ButtonGroup,
+  Modal,
 } from "react-bootstrap";
 import Swal from "sweetalert2";
 import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
@@ -21,7 +22,7 @@ import DeliveryDiningIcon from "@mui/icons-material/DeliveryDining";
 import LocalDiningIcon from "@mui/icons-material/LocalDining";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import axios from "axios";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import LocationPicker from "./LocationPicker";
 const Cart = () => {
   const router = useNavigate();
@@ -56,6 +57,8 @@ const Cart = () => {
   } = useContext(AuthData);
 
   const [loading, setLoading] = useState(false);
+  const [editingItemId, setEditingItemId] = useState(null);
+  const editingItem = cart.find((item) => item.id === editingItemId);
   const tomorrowDate = new Date();
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
   const minDate = tomorrowDate.toISOString().slice(0, 10);
@@ -150,19 +153,16 @@ const Cart = () => {
 
   useEffect(() => {
     getProfile();
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+    window.scrollTo(0, 0);
   }, []);
 
   return (
     <>
-      <Card style={{ height: "100%", marginBottom: "120px" }}>
+      <Card style={{ height: "100%", marginBottom: "32px" }}>
         <Card.Body style={{ height: "100%" }}>
           {" "}
           <Card.Title as={"h6"} className="mb-2  mt-2 text-left">
-            รายการสั่งซื้อ
+          รายการสินค้าในตะกร้า <span className="cart-count">({toTal} รายการ)</span>
           </Card.Title>
           <Row>
             {cart.length !== 0 &&
@@ -173,22 +173,22 @@ const Cart = () => {
                       <Card.Body className="p-0">
                         <Row className="cart-item-main align-items-center">
                           {/* รูป */}
-                          <Col xs={4} className="cart-item-image-col">
+                          <Col xs={4} md={4} className="cart-item-image-col">
                             <Image
                               title={item.name}
                               className="cart-item-image"
-                              style={{
-                                width: "100%",
-                                height: "92px",
-                                objectFit: "cover",
-                              }}
                               src={`${api_url}/images/${item.photo}`}
                             />
                           </Col>
 
                           {/* รายการ */}
-                          <Col xs={6} md={6} className="cart-item-details">
+                          <Col xs={8} md={8} className="cart-item-details">
                             <h6 className="cart-item-name">{item.name}</h6>
+                            {item.note && (
+                              <small className="cart-item-note">
+                                {item.note}
+                              </small>
+                            )}
                             <b className="cart-item-price">
                               {item.price} ฿
                             </b>{" "}
@@ -242,46 +242,17 @@ const Cart = () => {
                             </Button>
                           </Col>
 
-                          <Row className="cart-item-options">
-                            <Col md={12} xs={12}>
-                              {item.option_menu === "Y" && (
-                                <>
-                                  <div className="cart-option-buttons">
-                                    <Button
-                                      size="sm"
-                                      className="cart-option-button"
-                                      variant="outline-primary"
-                                      onClick={() => setMenuNormal(item.id)}
-                                    >
-                                      ธรรมดา
-                                    </Button>
-
-                                    <Button
-                                      size="sm"
-                                      className="cart-option-button"
-                                      variant="outline-success"
-                                      onClick={() =>
-                                        setMenuPichet(item.id, item)
-                                      }
-                                    >
-                                      พิเศษ
-                                    </Button>
-                                  </div>
-                                </>
-                              )}
-                            </Col>
-                            <Col md={12} xs={12} className="mt-2">
-                              <Form.Control
-                                className="cart-note-input w-100"
-                                type="text"
-                                placeholder="*หมายเหตุเพิ่มเติม"
-                                onChange={(e) =>
-                                  updateNote(item.id, e.target.value)
-                                }
-                                defaultValue={item.note}
-                              />
-                            </Col>
-                          </Row>
+                          <Col xs={12} className="cart-item-options">
+                            <Button
+                              type="button"
+                              variant="link"
+                              className="cart-edit-details-button"
+                              aria-haspopup="dialog"
+                              onClick={() => setEditingItemId(item.id)}
+                            >
+                              <Pencil size={14} /> แก้ไขรายละเอียด
+                            </Button>
+                          </Col>
                         </Row>
                       </Card.Body>
                     </Card>
@@ -293,12 +264,12 @@ const Cart = () => {
               <>
                 <Col md={12} xs={12}>
                   <Button
-                    className="mb-2 d-inline-flex align-items-center gap-1"
+                    className="d-inline-flex align-items-center gap-1"
                     variant="outline-secondary"
                     size="sm"
                     onClick={() => router(-1)}
                   >
-                    <ArrowLeft size={16} /> เลือกเพิ่มเติม
+                    <ArrowLeft size={16} /> เลือกรายการเพิ่มเติม
                   </Button>
                   <Form
                     id="save"
@@ -493,7 +464,7 @@ const Cart = () => {
                         {orderType === "สั่งกลับบ้าน" && (
                           <>
                             <div className="summary-row delivery-fee-row">
-                              <span className="summary-label">ค่าจัดส่ง</span>
+                              <span className="summary-label">ค่าบริการจัดส่ง</span>
                               <span className="summary-value">
                                 {chargedDeliveryFee} ฿
                               </span>
@@ -513,7 +484,7 @@ const Cart = () => {
                         </div>
                       </div>
 
-                      <Form.Group className="mt-4">
+                      <Form.Group className="mt-3">
                         <Form.Label className="payment-title">
                           วิธีการชำระเงิน
                         </Form.Label>
@@ -583,6 +554,79 @@ const Cart = () => {
           </Row>
         </Card.Body>
       </Card>
+      <Modal
+        show={Boolean(editingItem)}
+        onHide={() => setEditingItemId(null)}
+        centered
+        dialogClassName="cart-edit-modal"
+      >
+        {editingItem && (
+          <>
+            <Modal.Header closeButton>
+              <Modal.Title>แก้ไขรายละเอียด</Modal.Title>
+            </Modal.Header>
+            <Modal.Body>
+              <p className="cart-edit-modal__item">{editingItem.name}</p>
+              {editingItem.option_menu === "Y" && (
+                <div className="cart-option-buttons">
+                  <Button
+                    type="button"
+                    className="cart-option-button"
+                    variant={
+                      editingItem.name.includes("พิเศษ")
+                        ? "outline-primary"
+                        : "primary"
+                    }
+                    aria-pressed={!editingItem.name.includes("พิเศษ")}
+                    onClick={() => setMenuNormal(editingItem.id)}
+                  >
+                    ธรรมดา
+                  </Button>
+                  <Button
+                    type="button"
+                    className="cart-option-button"
+                    variant={
+                      editingItem.name.includes("พิเศษ")
+                        ? "success"
+                        : "outline-success"
+                    }
+                    aria-pressed={editingItem.name.includes("พิเศษ")}
+                    onClick={() =>
+                      setMenuPichet(editingItem.id, editingItem)
+                    }
+                  >
+                    พิเศษ
+                  </Button>
+                </div>
+              )}
+              <Form.Group>
+                <Form.Label htmlFor={`cart-note-${editingItem.id}`}>
+                  หมายเหตุเพิ่มเติม
+                </Form.Label>
+                <Form.Control
+                  id={`cart-note-${editingItem.id}`}
+                  className="cart-note-input"
+                  type="text"
+                  placeholder="เพิ่มรายละเอียดที่ต้องการ"
+                  value={editingItem.note ?? ""}
+                  onChange={(e) =>
+                    updateNote(editingItem.id, e.target.value)
+                  }
+                />
+              </Form.Group>
+            </Modal.Body>
+            <Modal.Footer>
+              <Button
+                type="button"
+                className="cart-edit-modal__done"
+                onClick={() => setEditingItemId(null)}
+              >
+                เสร็จสิ้น
+              </Button>
+            </Modal.Footer>
+          </>
+        )}
+      </Modal>
     </>
   );
 };
