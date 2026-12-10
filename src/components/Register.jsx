@@ -133,7 +133,7 @@ const Register = () => {
                 <div className="register-section">
                   <div className="section-title">ข้อมูลผู้ใช้</div>
                   <Row>
-                    <Col md={6}>
+                    <Col md={12}>
                       <Form.Group className="mb-3">
                         <Form.Label>ชื่อ-นามสกุล</Form.Label>
                         <Form.Control
@@ -145,6 +145,9 @@ const Register = () => {
                         />
                       </Form.Group>
                     </Col>
+                  </Row>
+
+                  <Row>
                     <Col md={6}>
                       <Form.Group className="mb-3">
                         <Form.Label>อีเมล</Form.Label>
@@ -157,9 +160,6 @@ const Register = () => {
                         />
                       </Form.Group>
                     </Col>
-                  </Row>
-
-                  <Row>
                     <Col md={6}>
                       <Form.Group className="mb-3">
                         <Form.Label>รหัสผ่าน</Form.Label>
@@ -172,14 +172,17 @@ const Register = () => {
                         />
                       </Form.Group>
                     </Col>
-                    <Col md={6}>
+                  </Row>
+
+                  <Row>
+                    <Col md={12}>
                       <Form.Group className="mb-3">
                         <Form.Label>เบอร์โทร</Form.Label>
                         <Form.Control
                           className="modern-input"
+                          type="text"
                           required
                           onChange={(e) => setPhone(e.target.value)}
-                          type="text"
                           placeholder="08xxxxxxxx"
                         />
                       </Form.Group>

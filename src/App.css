@@ -264,14 +264,15 @@ table tbody tr td {
 }
 
 .modern-secondary-btn {
-  background: #eef2f7;
-  color: #374151;
+  background: linear-gradient(135deg, #1689e8 0%, #37a5f4 100%);
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(22, 137, 232, 0.2);
 }
 
 .modern-secondary-btn:hover,
 .modern-secondary-btn:focus {
-  background: #e5e7eb;
-  color: #111827;
+  background: linear-gradient(135deg, #0874ce 0%, #218fdf 100%);
+  color: #fff;
   transform: translateY(-1px);
 }
 
@@ -1135,6 +1136,15 @@ table tbody tr td {
   transition: all 0.2s ease;
 }
 
+.register-form .modern-input {
+  height: 44px;
+  padding: 0.55rem 0.9rem;
+}
+
+.register-section .form-label {
+  margin-bottom: 0.65rem;
+}
+
 .modern-input:focus {
   border-color: #fd720d;
   box-shadow: 0 0 0 0.2rem rgba(253, 114, 13, 0.12);
@@ -1385,6 +1395,21 @@ body {
 .profile-input:disabled {
   background: #f1f5f9;
   color: #64748b;
+}
+
+.profile-facebook-button {
+  min-height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: #1877f2;
+  color: #fff;
+  font-weight: 700;
+}
+
+.profile-facebook-button:hover,
+.profile-facebook-button:focus {
+  background: #0f66d0;
+  color: #fff;
 }
 
 .profile-package-alert {

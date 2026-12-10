@@ -229,7 +229,26 @@ function Context({ children }) {
     const getShop = (id) => {
         if (id) {
             http.get('/shop/shop-user/' + id).then((res) => {
-                setShop({ ...res.data[0] })
+                const shopData = res.data[0];
+                const facebookToken =
+                    localStorage.getItem("page_access_token") ||
+                    shopData.facebook_token ||
+                    "";
+
+                if (facebookToken) {
+                    localStorage.setItem("page_access_token", facebookToken);
+                }
+
+                setShop({
+                    ...shopData,
+                    facebook_token: facebookToken,
+                    facebook_page_id:
+                        localStorage.getItem("facebook_page_id") ||
+                        shopData.facebook_page_id,
+                    facebook_page_name:
+                        localStorage.getItem("facebook_page_name") ||
+                        shopData.facebook_page_name
+                });
             })
         }
     }

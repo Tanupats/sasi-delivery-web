@@ -1,6 +1,6 @@
 import { useState, useContext, useEffect } from "react";
 import { Card, Row, Col, Button, Form } from "react-bootstrap";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AuthData } from "../ContextData";
 import { http } from "../http";
 
@@ -13,9 +13,25 @@ const Login = () => {
 
   const getShop = (id) => {
     http.get("/shop/shop-user/"+id).then((res) => {
-      setShop({ ...res.data[0] });
+      const shopData = res.data[0];
+      const facebookToken =
+        localStorage.getItem("page_access_token") ||
+        shopData.facebook_token ||
+        "";
+
+      if (facebookToken) {
+        localStorage.setItem("page_access_token", facebookToken);
+      }
+
+      setShop({
+        ...shopData,
+        facebook_token: facebookToken,
+        facebook_page_id:
+          localStorage.getItem("facebook_page_id") || shopData.facebook_page_id,
+        facebook_page_name:
+          localStorage.getItem("facebook_page_name") || shopData.facebook_page_name
+      });
       localStorage.setItem("shopId", res.data[0].shop_id);
-      localStorage.setItem("page_access_token", res.data[0].facebook_token);
     });
   };
 
@@ -124,6 +140,9 @@ const Login = () => {
                         ลงทะเบียนบัญชีใหม่
                       </Button>
                     </Form>
+                    <div className="text-center mt-3">
+                      <Link to="/policy">นโยบายความเป็นส่วนตัว</Link>
+                    </div>
                   </div>
                 </Col>
               </Row>

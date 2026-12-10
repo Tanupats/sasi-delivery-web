@@ -3,8 +3,8 @@ import Container from "react-bootstrap/Container";
 import Navbar from "react-bootstrap/Navbar";
 import Nav from "react-bootstrap/Nav";
 import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
+import FacebookConnect from "../FacebookConnect";
 
-import MopedOutlinedIcon from "@mui/icons-material/MopedOutlined";
 import { AuthData } from "../ContextData";
 
 import FoodMenu from "./FoodMenu";
@@ -17,6 +17,8 @@ import Admin from "./admin";
 import Profile from "./profile";
 import Register from "./Register";
 import Packages from "./Packages";
+import Policy from "../policy";
+import DataDeletion from "../DataDeletion";
 
 import Swal from "sweetalert2";
 
@@ -87,6 +89,14 @@ const NavbarMenu = () => {
                   <Nav.Link as={Link} to="/profile" className="text-white">
                     <AccountCircleIcon style={{ marginRight: 4 }} /> {staffName}
                   </Nav.Link>
+
+                  <Nav.Link as={Link} to="/policy" className="text-white">
+                    นโยบาย
+                  </Nav.Link>
+
+                  <Nav.Link as={Link} to="/data-deletion" className="text-white">
+                    ลบข้อมูล
+                  </Nav.Link>
                 </>   
               <Nav.Link onClick={logout} className="text-white">
                 <LogoutIcon style={{ marginRight: 4 }} /> ออกจากระบบ
@@ -138,6 +148,18 @@ const NavbarMenu = () => {
           <Nav.Link as={Link} to="/profile" onClick={() => setOpenMenu(false)}>
             <AccountCircleIcon /> {staffName }
           </Nav.Link>
+
+          <Nav.Link as={Link} to="/policy" onClick={() => setOpenMenu(false)}>
+            นโยบายความเป็นส่วนตัว
+          </Nav.Link>
+
+          <Nav.Link
+            as={Link}
+            to="/data-deletion"
+            onClick={() => setOpenMenu(false)}
+          >
+            ลบข้อมูลผู้ใช้งาน
+          </Nav.Link>
          
           <Nav.Link onClick={logout}>
             <LogoutIcon /> ออกจากระบบ
@@ -155,6 +177,9 @@ const NavbarMenu = () => {
         <Route path="/register" element={<Register />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/packages" element={<Packages />} />
+        <Route path="/policy" element={<Policy />} />
+        <Route path="/data-deletion" element={<DataDeletion />} />
+        <Route path="/facebook" element={<FacebookConnect />} />
       </Routes>
     </Router>
   );

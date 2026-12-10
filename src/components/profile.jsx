@@ -208,6 +208,15 @@ const Profile = () => {
                       })
                     }
                   />
+                  <Button
+                    className="w-100 profile-facebook-button mt-2"
+                    onClick={() => navigate("/facebook")}
+                  >
+                    เชื่อมต่อเพจ Facebook
+                  </Button>
+                  <small className="d-block mt-2 text-muted">
+                    เพจที่เชื่อมต่อ: {shop?.facebook_page_name || "ยังไม่ได้เชื่อมต่อ"}
+                  </small>
                 </Col>
                 <Col md={6}>
                   <label className="profile-label d-flex align-items-center gap-2">
