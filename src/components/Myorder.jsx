@@ -70,9 +70,12 @@ const getPaymentBadge = (paymentType) => {
   return null;
 };
 
+const getQueueNumber = (item) =>
+  item.queue_number ?? item.queue_no ?? item.queueNumber ?? item.queue;
+
 const Myorder = () => {
   const steps = [
-    "รับออเดอร์แล้ว",
+    "สั่งซื้อสำเร็จ",
     "กำลังเตรียมคำสั่งซื้อ",
     "กำลังจัดส่ง",
     "จัดส่งสำเร็จ",
@@ -147,8 +150,13 @@ const Myorder = () => {
                           <Card.Body>
                             <div className="order-card__header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between mb-2">
                               <h6 className="order-card__heading mb-2 mb-md-0">
-                                หมายเลขออเดอร์{" "}
-                                {item.bill_ID.slice(-5).toUpperCase()} <br />{" "}
+                                NO-
+                               
+                                {getQueueNumber(item) != null && (
+                                  <>
+                                   {getQueueNumber(item)} <br />
+                                  </>
+                                )}
                                 วันที่สั่งออเดอร์ { }
                                 {moment(item.Date_times).format("DD-MM-YYYY")}
                                 &nbsp; เวลา{" "}
@@ -260,9 +268,12 @@ const Myorder = () => {
                         <Card.Body>
                           <div className="order-card__header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between mb-2">
                             <h6 className="order-card__heading mb-2 mb-md-0">
-                              {" "}
-                              หมายเลขออเดอร์{" "}
-                              {item.bill_ID.slice(-5).toUpperCase()} <br />{" "}
+                              NO-{item.bill_ID.slice(-5).toUpperCase()} <br />
+                              {getQueueNumber(item) != null && (
+                                <>
+                                  เลขคิว {getQueueNumber(item)} <br />
+                                </>
+                              )}
                               วันที่สั่งออเดอร์ { }
                               {moment(item.Date_times).format("YYYY-MM-DD")}
                               &nbsp; เวลา{" "}

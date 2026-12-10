@@ -23,11 +23,36 @@ const getDeliveryDateTime = (dateString, slot) => {
   return Number.isNaN(dateObj.getTime()) ? null : dateObj.toISOString();
 };
 
+const readSavedCart = (shopId, messengerId) => {
+  try {
+    const savedCart = JSON.parse(localStorage.getItem("shoppingCart") || "null");
+    if (
+      savedCart?.shopId === shopId &&
+      savedCart?.messengerId === messengerId &&
+      Array.isArray(savedCart?.items)
+    ) {
+      return savedCart.items;
+    }
+  } catch (error) {
+    console.error("ไม่สามารถอ่านตะกร้าสินค้าที่บันทึกไว้ได้:", error);
+  }
+
+  return [];
+};
+
+const getQueueNumber = (order) =>
+  order.queue_number ?? order.queue_no ?? order.queueNumber ?? order.queue;
+
 function Context({ children }) {
   const messengerId = localStorage.getItem("messangerId");
   const username = localStorage.getItem("name");
+  const [shopId, setShopId] = useState(
+    () => localStorage.getItem("shop_id") || "",
+  );
 
-  const [cart, setCart] = useState([]);
+  const [cart, setCart] = useState(() =>
+    readSavedCart(localStorage.getItem("shop_id") || "", messengerId),
+  );
   const [toTal, setTotal] = useState(0);
   const [counterOrder, setCounterOrder] = useState(0);
   const [sumPrice, setSumPrice] = useState(0);
@@ -36,7 +61,6 @@ function Context({ children }) {
   const [queue, setQueue] = useState(0);
   const [Address, setAddress] = useState("");
   const [paymentType, setPaymentType] = useState("bank_transfer");
-  const [shopId, setShopId] = useState("");
   const [deliveryFee, setDeliveryFee] = useState(
     0 || localStorage.getItem("delivery_fee"),
   );
@@ -50,34 +74,51 @@ function Context({ children }) {
   const chargedDeliveryFee = orderType === "สั่งกลับบ้าน" ? Number(deliveryFee) || 0 : 0;
 
   const PageAccessToken = localStorage.getItem("shop_token");
-  const sendMessageToPage = async () => {
-    const reportMenu = cart
-      .map(
-        (item) =>
-          `${item.name}    ${item.note !== null ? item.note : " "} X ${item.quantity} ราคา ${item.price * item.quantity} บาท`,
-      )
-      .join("\n");
+  const sendMessageToPage = async (billId, queueNumber) => {
+    const orderNumber = `NO-${String(billId).slice(-5).toUpperCase()}`;
+    const orderInfo = `เลขออเดอร์: ${orderNumber}${
+      queueNumber != null ? `\nเลขคิว: ${queueNumber}` : ""
+    }`;
+    const fulfillmentInfo = `วิธีรับอาหาร: ${orderType}`;
 
-    const message =
-      paymentType === "cash"
-        ? `${reportMenu}
-${orderType === "สั่งกลับบ้าน" ? `ค่าจัดส่ง : ${chargedDeliveryFee} บาท\n` : ""}รวมทั้งหมด ${sumPrice + chargedDeliveryFee} บาท`
-        : `${reportMenu}
-${orderType === "สั่งกลับบ้าน" ? `ค่าจัดส่ง : ${chargedDeliveryFee} บาท\n` : ""}รวมทั้งหมด ${sumPrice + chargedDeliveryFee} บาท
+    try {
+      const response = await fetch(
+        `https://graph.facebook.com/v19.0/me/messages?access_token=${PageAccessToken}`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            recipient: { id: messengerId },
+            message: {
+              attachment: {
+                type: "template",
+                payload: {
+                  template_type: "button",
+                  text:
+                    paymentType === "cash"
+                      ? `สั่งอาหารเรียบร้อยแล้ว\n\n${orderInfo}\n${fulfillmentInfo}\n\nยอดรวม: ${sumPrice + chargedDeliveryFee} บาท\n\nกดปุ่มด้านล่างเพื่อดูรายการที่สั่ง`
+                      : `สั่งอาหารเรียบร้อยแล้ว\n\n${orderInfo}\n${fulfillmentInfo}\n\nยอดรวม: ${sumPrice + chargedDeliveryFee} บาท\n\nบัญชีสำหรับโอนเงิน:\n${account_payment}\n\nกดปุ่มด้านล่างเพื่อดูรายการที่สั่ง`,
+                  buttons: [
+                    {
+                      type: "web_url",
+                      url: `${window.location.origin}/Myorder`,
+                      title: "ดูรายการที่สั่ง",
+                    },
+                  ],
+                },
+              },
+            },
+          }),
+          headers: { "Content-Type": "application/json" },
+        },
+      );
 
-${account_payment}`;
-    await fetch(
-      `https://graph.facebook.com/v19.0/me/messages?access_token=${PageAccessToken}
-`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          recipient: { id: messengerId },
-          message: { text: message },
-        }),
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+      if (!response.ok) {
+        showNotification.error("ไม่สามารถส่งข้อความยืนยันไปยังแชทได้");
+      }
+    } catch (error) {
+      console.error("ไม่สามารถส่งข้อความยืนยันไปยังแชทได้:", error);
+      showNotification.error("ไม่สามารถส่งข้อความยืนยันไปยังแชทได้");
+    }
   };
 
   const addToCart = (data) => {
@@ -142,6 +183,13 @@ ${account_payment}`;
   };
 
   const resetCart = () => setCart([]);
+  const changeShopId = (nextShopId) => {
+    if (nextShopId !== shopId) {
+      setCart([]);
+    }
+    localStorage.setItem("shop_id", nextShopId);
+    setShopId(nextShopId);
+  };
 
   const saveOrder = async () => {
     const customerName = username?.trim();
@@ -187,7 +235,7 @@ ${account_payment}`;
         });
 
         await axios.post(`${api_url}/billsdetails`, bodyDetails);
-         sendMessageToPage(messengerId);
+        sendMessageToPage(id, getQueueNumber(res.data));
         showNotification.success(
           "คำสั่งซื้อของคุณส่งไปยังร้านค้าแล้ว",
           "สั่งออเดอร์สำเร็จ",
@@ -279,6 +327,17 @@ ${account_payment}`;
     sumAmount();
   }, [cart]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "shoppingCart",
+        JSON.stringify({ shopId, messengerId, items: cart }),
+      );
+    } catch (error) {
+      console.error("ไม่สามารถบันทึกตะกร้าสินค้าได้:", error);
+    }
+  }, [cart, shopId, messengerId]);
+
   // useEffect(() => {
   //   getCounterOrder();
   // }, []);
@@ -290,10 +349,6 @@ ${account_payment}`;
 
   //   return () => clearInterval(interval);
   // }, []);
-
-  useEffect(() => {
-    setCart([]);
-  }, [shopId]);
 
   return (
     <>
@@ -327,7 +382,7 @@ ${account_payment}`;
           setPaymentType,
           getQueue,
           api_url,
-          setShopId,
+          setShopId: changeShopId,
           PageAccessToken,
           deliveryFee,
           setDeliveryFee,
