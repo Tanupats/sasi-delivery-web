@@ -354,10 +354,17 @@ const Orders = () => {
                             </div>
 
                             <Card.Header className="order-card-header border-0 p-0 mb-3">
-                              <div className="text-start">
+                              <div className="text-start d-flex align-items-center gap-2 flex-wrap">
                                 <span className="order-queue-badge">
-                                  <strong>NO-{item.queueNumber}</strong>
+                                  <strong>
+                                    NO-{String(item.bill_ID).slice(-5).toUpperCase()}
+                                  </strong>
                                 </span>
+                                {item.queueNumber != null && (
+                                  <span className="order-queue-badge">
+                                    คิว <strong>{item.queueNumber}</strong>
+                                  </span>
+                                )}
                               </div>
                               <div className="order-customer-name">
                                 คำสั่งซื้อของ <strong>{item.customerName}</strong>
