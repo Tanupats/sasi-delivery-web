@@ -1,9 +1,9 @@
 
-import { Card, Row, Col, Image, Button } from "react-bootstrap"
+import { Card, Row, Col, Image } from "react-bootstrap"
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 export default function FoodComponent({ data }) {
 
-    const { foodname, code, img, status } = data;
+    const { foodname, code, img, status, Price } = data;
 
     return <>
 
@@ -31,7 +31,15 @@ export default function FoodComponent({ data }) {
 
                     <Col md={12}>
                         <div className="food-card-title">
-                            <h6>{foodname}</h6>
+                            <h6 title={foodname}>{foodname}</h6>
+                            <div className="food-card-meta">
+                                <strong>{Number(Price || 0).toLocaleString("th-TH")} ฿</strong>
+                                {status === 1 && (
+                                    <span className="food-add-icon" aria-label="เพิ่มสินค้า">
+                                        <AddCircleOutlineIcon />
+                                    </span>
+                                )}
+                            </div>
                         </div>
                     </Col>
                 </Row>

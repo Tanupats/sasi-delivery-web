@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext } from "react";
 import Button from "react-bootstrap/Button";
 import ButtonGroup from "react-bootstrap/ButtonGroup";
 import AddCircleIcon from "@mui/icons-material/AddCircle";
@@ -14,7 +14,6 @@ import {
 } from "react-bootstrap";
 import FoodComponent from "./foodComponent";
 import CancelIcon from "@mui/icons-material/Cancel";
-import LocalPrintshopIcon from "@mui/icons-material/LocalPrintshop";
 import { AuthData } from "../ContextData";
 import { nanoid } from "nanoid";
 import SaveIcon from "@mui/icons-material/Save";
@@ -23,6 +22,8 @@ import generatePayload from "promptpay-qr";
 import { useNavigate } from "react-router-dom";
 import CircularProgress from "@mui/material/CircularProgress";
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import SearchIcon from "@mui/icons-material/Search";
+import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 const Pos = () => {
   const router = useNavigate();
   const {
@@ -71,6 +72,12 @@ const Pos = () => {
   const [loadingByeType, setLoadingByType] = useState(false);
 
   const [activeTypeRecipe, setActiveTypeRecipe] = useState("เสิร์ฟในร้าน");
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const filteredMenu = (menu || []).filter((item) =>
+    item.foodname?.toLowerCase().includes(searchTerm.trim().toLowerCase()),
+  );
 
   const formatMoney = (val) => {
     return new Intl.NumberFormat().format(val);
@@ -129,9 +136,14 @@ const Pos = () => {
   };
 
   const getMenuByTypeId = (id) => {
+    setActiveCategory(id);
     setLoadingByType(true);
     http.get(`/foodmenu/${id}`).then((res) => {
       setMenu(res.data);
+      setLoadingByType(false);
+    }).catch((error) => {
+      setLoadingByType(false);
+      console.error("Unable to load products for category:", error);
     });
   };
 
@@ -164,71 +176,83 @@ const Pos = () => {
   return (
     <>
       <Container fluid className="pos-page">
+        <div className="pos-page-header when-print">
+          <div>
+            <span className="pos-eyebrow">จุดขายหน้าร้าน</span>
+            <h1>ขายสินค้า</h1>
+            <p>เลือกสินค้าเพื่อเพิ่มลงในรายการสั่งซื้อ</p>
+          </div>
+          <div className="pos-search">
+            <SearchIcon />
+            <Form.Control
+              type="search"
+              aria-label="ค้นหาสินค้า"
+              placeholder="ค้นหาสินค้า..."
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+            />
+          </div>
+        </div>
         <Row className="pos-layout g-3">
           <Col md={8} className="when-print pos-menu-panel">
-            <div className="menu-type mt-4">
+            <div className="menu-type">
               <div className="menu-header title">
-                <h5>ประเภทสินค้า</h5>
+                <h5>หมวดหมู่สินค้า</h5>
               </div>
-              <Row className="g-2">
+              <div className="category-list">
                 {loading ? (
-                  <center>
-                    {" "}
-                    <CircularProgress />
-                  </center>
+                  <CircularProgress size={24} />
                 ) : (
-                  menuType?.map((item, index) => {
-                    return (
-                      <React.Fragment key={index}>
-                        <Col md={3} xs={6}>
-                          <Card
-                            className="category-card"
-                            onClick={() => getMenuByTypeId(item.id)}
-                          >
-                            {item.name}
-                          </Card>
-                        </Col>
-                      </React.Fragment>
-                    );
-                  })
+                  <>
+                    <Button
+                      className={`category-card ${activeCategory === "all" ? "active" : ""}`}
+                      onClick={() => {
+                        setActiveCategory("all");
+                        getMenu();
+                      }}
+                    >
+                      ทั้งหมด
+                    </Button>
+                    {menuType?.map((item) => (
+                      <Button
+                        key={item.id}
+                        className={`category-card ${activeCategory === item.id ? "active" : ""}`}
+                        onClick={() => getMenuByTypeId(item.id)}
+                      >
+                        {item.name}
+                      </Button>
+                    ))}
+                  </>
                 )}
-
-                {menuType === null && (
-                  <div className="text-center">
-                    <Alert variant="danger">ยังไม่มีประเภทสินค้า</Alert>
-                  </div>
-                )}
-              </Row>
+              </div>
             </div>
 
             <div className="menu mt-3">
-              <div className="menu-header title">
-                <h5>รายการสินค้า</h5>
+              <div className="menu-header title product-list-header">
+                <h5>สินค้า</h5>
+                {!loadingMenu && !loadingByeType && (
+                  <span>{filteredMenu.length} รายการ</span>
+                )}
               </div>
               <Row className="g-3">
-                {loadingMenu ? (
+                {loadingMenu || loadingByeType ? (
                   <center>
                     {" "}
                     <CircularProgress />
                   </center>
                 ) : (
-                  menu?.map((item, index) => {
-                    return (
-                      <React.Fragment key={index}>
-                        <Col
-                          md={4}
-                          xl={3}
-                          xs={6}
-                          className="mb-2"
-                          onClick={() =>
-                            item.status === 1 && onSelectMenu(item)
-                          }
-                        >
-                          <FoodComponent data={item} />
-                        </Col>
-                      </React.Fragment>
-                    );
-                  })
+                  filteredMenu.map((item) => (
+                    <Col
+                      key={item.id || item.code}
+                      md={4}
+                      xl={3}
+                      xs={6}
+                      className="mb-2"
+                      onClick={() => item.status === 1 && onSelectMenu(item)}
+                    >
+                      <FoodComponent data={item} />
+                    </Col>
+                  ))
                 )}
 
                 {menu === null && (
@@ -241,11 +265,33 @@ const Pos = () => {
                     </div>{" "}
                   </>
                 )}
+                {!loadingMenu && !loadingByeType && menu?.length > 0 && filteredMenu.length === 0 && (
+                  <Col xs={12}>
+                    <div className="pos-empty-search">
+                      ไม่พบสินค้าที่ตรงกับ “{searchTerm}”
+                    </div>
+                  </Col>
+                )}
               </Row>
             </div>
           </Col>
 
           <Col md={4} className="pos-sidebar">
+            <div className="pos-cart-header">
+              <div>
+                <h5>รายการสั่งซื้อ</h5>
+                <span>{cart.length} รายการ</span>
+              </div>
+              {cart.length > 0 && (
+                <Button
+                  variant="link"
+                  className="pos-clear-cart"
+                  onClick={resetCart}
+                >
+                  ล้างรายการ
+                </Button>
+              )}
+            </div>
             {cart.length > 0 && (
               <>
                 {queueNumber > 0 && (
@@ -413,6 +459,15 @@ const Pos = () => {
                   </Col>
                 </Row>
               </>
+            )}
+            {cart.length === 0 && (
+              <div className="pos-empty-cart">
+                <div className="pos-empty-cart-icon">
+                  <ShoppingCartOutlinedIcon />
+                </div>
+                <strong>ยังไม่มีสินค้าในรายการ</strong>
+                <span>เลือกสินค้าจากเมนูเพื่อเริ่มออเดอร์</span>
+              </div>
             )}
           </Col>
         </Row>
