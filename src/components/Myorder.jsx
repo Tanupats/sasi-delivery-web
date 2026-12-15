@@ -14,9 +14,24 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import RestaurantIcon from "@mui/icons-material/Restaurant";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import TaskAltIcon from "@mui/icons-material/TaskAlt";
+import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import L from "leaflet";
+import markerIconUrl from "leaflet/dist/images/marker-icon.png";
+import markerIcon2xUrl from "leaflet/dist/images/marker-icon-2x.png";
+import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
+import "leaflet/dist/leaflet.css";
+import { MapPin } from "lucide-react";
 import { AuthData } from "../ContextData";
 //import QRCode from "qrcode.react";
 //import generatePayload from "promptpay-qr";
+
+const orderLocationIcon = L.icon({
+  iconUrl: markerIconUrl,
+  iconRetinaUrl: markerIcon2xUrl,
+  shadowUrl: markerShadowUrl,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+});
 
 const orderStatusIcons = [
   ReceiptLongIcon,
@@ -72,6 +87,55 @@ const getPaymentBadge = (paymentType) => {
 
 const getQueueNumber = (item) =>
   item.queue_number ?? item.queue_no ?? item.queueNumber ?? item.queue;
+
+const DeliveryMapPreview = ({ item }) => {
+  if (
+    item.lat == null ||
+    item.lng == null ||
+    String(item.lat).trim() === "" ||
+    String(item.lng).trim() === ""
+  ) {
+    return null;
+  }
+
+  const coordinates = [Number(item.lat), Number(item.lng)];
+  if (
+    !coordinates.every(Number.isFinite) ||
+    Math.abs(coordinates[0]) > 90 ||
+    Math.abs(coordinates[1]) > 180
+  ) {
+    return null;
+  }
+
+  return (
+    <div
+      className="order-delivery-location"
+      role="region"
+      aria-label={`แผนที่ตำแหน่งจัดส่ง ${item.address || ""}`}
+    >
+      <div className="order-delivery-location__label">
+        <MapPin size={16} aria-hidden="true" />
+        ตำแหน่งจัดส่ง
+      </div>
+      <MapContainer
+        center={coordinates}
+        zoom={15}
+        className="order-delivery-location__map"
+        scrollWheelZoom={false}
+        dragging={false}
+        doubleClickZoom={false}
+        zoomControl={false}
+        keyboard={false}
+      >
+        <TileLayer
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution="&copy; OpenStreetMap contributors"
+        />
+        <Marker position={coordinates} icon={orderLocationIcon} />
+      </MapContainer>
+    </div>
+  );
+};
 
 const Myorder = () => {
   const steps = [
@@ -191,6 +255,9 @@ const Myorder = () => {
                                 : item.ordertype}
                               <br />
                             </h6>
+                            {item.ordertype === "สั่งกลับบ้าน" && (
+                              <DeliveryMapPreview item={item} />
+                            )}
 
                             <Row className="order-card__stepper">
                               <Stepper
@@ -315,6 +382,9 @@ const Myorder = () => {
                               ? "จัดส่งที่ " + item.address
                               : item.ordertype}
                           </h6>
+                          {item.ordertype === "สั่งกลับบ้าน" && (
+                            <DeliveryMapPreview item={item} />
+                          )}
                           {/* <GetQueueComponent rider_id={item.rider_id} /> */}
                           <Row className="order-card__stepper">
                             <Stepper

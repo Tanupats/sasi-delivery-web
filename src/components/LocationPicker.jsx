@@ -14,6 +14,7 @@ import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
 import "leaflet/dist/leaflet.css";
 import { Row, Col, Button } from "react-bootstrap";
 import MyLocationIcon from "@mui/icons-material/MyLocation";
+import { MapPin } from "lucide-react";
 
 const locationIcon = L.icon({
   iconUrl: markerIconUrl,
@@ -25,6 +26,20 @@ const locationIcon = L.icon({
 
 // 📍 ค่าเริ่มต้นกรณีไม่สามารถหาตำแหน่งปัจจุบันได้
 const DEFAULT_POSITION = [13.7563, 100.5018];
+
+function getStoredLocation() {
+  const lat = localStorage.getItem("lat");
+  const lng = localStorage.getItem("lng");
+
+  if (lat === null || lng === null || lat.trim() === "" || lng.trim() === "") {
+    return null;
+  }
+
+  const coordinates = { lat: Number(lat), lng: Number(lng) };
+  return Number.isFinite(coordinates.lat) && Number.isFinite(coordinates.lng)
+    ? coordinates
+    : null;
+}
 
 // ------------------------------
 // Component สำหรับเลือกตำแหน่ง
@@ -62,8 +77,10 @@ function RecenterMap({ position }) {
 }
 
 export default function DeliveryLocationMap({ getAddress }) {
-  const [location, setLocation] = useState(null);
-  const [locationResolved, setLocationResolved] = useState(false);
+  const [location, setLocation] = useState(getStoredLocation);
+  const [locationResolved, setLocationResolved] = useState(() =>
+    Boolean(getStoredLocation()),
+  );
   const [isLocating, setIsLocating] = useState(false);
 
   const requestCurrentLocation = () => {
@@ -109,12 +126,24 @@ export default function DeliveryLocationMap({ getAddress }) {
   return (
     <div className="delivery-location-section">
       <Row>
-        <Col md={12} className="text-center">
-          <h6 className="delivery-location-title">ปักหมุดตำแหน่งของคุณ</h6>
+        <Col md={12}>
+          <div className="delivery-location-heading">
+            <span className="delivery-location-icon">
+              <MapPin size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <h6 className="delivery-location-title">ตำแหน่งจัดส่ง</h6>
+              <p className="delivery-location-hint">
+                {location
+                  ? "แตะแผนที่เพื่อเปลี่ยนตำแหน่งจัดส่ง"
+                  : "ปักหมุดเพื่อระบุตำแหน่งจัดส่ง"}
+              </p>
+            </div>
+          </div>
 
           {!locationResolved ? (
             <Button
-              className="btn btn-primary mb-3 d-inline-flex align-items-center gap-2"
+              className="delivery-location-button mb-3 d-inline-flex align-items-center gap-2"
               onClick={requestCurrentLocation}
               disabled={isLocating}
             >

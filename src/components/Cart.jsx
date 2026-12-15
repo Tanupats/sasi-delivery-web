@@ -22,9 +22,10 @@ import DeliveryDiningIcon from "@mui/icons-material/DeliveryDining";
 import LocalDiningIcon from "@mui/icons-material/LocalDining";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import axios from "axios";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, MapPin, Pencil, UserRound } from "lucide-react";
 import LocationPicker from "./LocationPicker";
 const Cart = () => {
+  const cutleryNote = "รับช้อนส้อม";
   const router = useNavigate();
   const {
     toTal,
@@ -421,7 +422,7 @@ const Cart = () => {
                       {orderType === "สั่งกลับบ้าน" && (
                         <Form.Group className="mt-2">
                           <Form.Label style={{ fontWeight: 500 }}>
-                            ลูกค้า
+                            <UserRound size={16} aria-hidden="true" /> ลูกค้า
                           </Form.Label>
                           <Form.Control
                             title="กรอกชื่อ facebook"
@@ -436,8 +437,8 @@ const Cart = () => {
                             required
                           />
                           <Form.Label style={{ fontWeight: 500 }}>
-                            {" "}
-                            ที่อยู่จัดส่ง และรายละเอียด{" "}
+                            <MapPin size={16} aria-hidden="true" /> ที่อยู่จัดส่ง
+                            และรายละเอียด
                           </Form.Label>{" "}
                           <Form.Control
                             value={Address}
@@ -600,6 +601,22 @@ const Cart = () => {
                 </div>
               )}
               <Form.Group>
+                <Form.Check
+                  type="checkbox"
+                  id={`cart-cutlery-${editingItem.id}`}
+                  label="รับช้อน"
+                  checked={(editingItem.note ?? "")
+                    .split(" / ")
+                    .includes(cutleryNote)}
+                  onChange={(e) => {
+                    const noteParts = (editingItem.note ?? "")
+                      .split(" / ")
+                      .filter((part) => part && part !== cutleryNote);
+                    if (e.target.checked) noteParts.push(cutleryNote);
+                    updateNote(editingItem.id, noteParts.join(" / "));
+                  }}
+                  className="mb-2"
+                />
                 <Form.Label htmlFor={`cart-note-${editingItem.id}`}>
                   หมายเหตุเพิ่มเติม
                 </Form.Label>
