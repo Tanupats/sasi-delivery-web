@@ -25,7 +25,7 @@ import axios from "axios";
 import { ArrowLeft, MapPin, Pencil, UserRound } from "lucide-react";
 import LocationPicker from "./LocationPicker";
 const Cart = () => {
-  const cutleryNote = "รับช้อนส้อม";
+  const cutleryNote = "รับช้อน";
   const router = useNavigate();
   const {
     toTal,
