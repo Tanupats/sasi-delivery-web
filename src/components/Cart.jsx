@@ -1,5 +1,5 @@
 import { useContext, useState, useEffect } from "react";
-import { AuthData } from "../ContextData";
+import { AuthData, DEFAULT_CUTLERY_NOTE } from "../ContextData";
 import {
   Row,
   Col,
@@ -25,7 +25,7 @@ import axios from "axios";
 import { ArrowLeft, MapPin, Pencil, UserRound } from "lucide-react";
 import LocationPicker from "./LocationPicker";
 const Cart = () => {
-  const cutleryNote = "รับช้อน";
+  const cutleryNote = DEFAULT_CUTLERY_NOTE;
   const router = useNavigate();
   const {
     toTal,

@@ -3,6 +3,8 @@ export const AuthData = createContext();
 import axios from "axios";
 import { showNotification } from "./utils/notification";
 
+export const DEFAULT_CUTLERY_NOTE = "รับช้อน";
+
 const getTomorrowDate = () => {
   const date = new Date();
   date.setDate(date.getDate() + 1);
@@ -31,7 +33,10 @@ const readSavedCart = (shopId, messengerId) => {
       savedCart?.messengerId === messengerId &&
       Array.isArray(savedCart?.items)
     ) {
-      return savedCart.items;
+      return savedCart.items.map((item) => ({
+        ...item,
+        note: item.note ?? DEFAULT_CUTLERY_NOTE,
+      }));
     }
   } catch (error) {
     console.error("ไม่สามารถอ่านตะกร้าสินค้าที่บันทึกไว้ได้:", error);
@@ -128,7 +133,7 @@ function Context({ children }) {
       price: data.Price,
       quantity: data.quantity,
       photo: data.img,
-      note: data.note,
+      note: data.note ?? DEFAULT_CUTLERY_NOTE,
       shop_id: data.shop_id,
       option_menu: data.option_menu,
     };
