@@ -50,13 +50,14 @@ const Register = () => {
     return res.data.filename;
   };
 
-  const createUser = async () => {
+  const createUser = async (shopId) => {
     const bodyUser = {
       name: name,
       email: email,
       password: password,
       department: "admin",
       phone: phone,
+      shop_id: shopId,
     };
     const res = await http.post("/auth/sigup", bodyUser);
     if (res.status !== 200 || !res.data.id) {
@@ -65,7 +66,7 @@ const Register = () => {
     return res.data.id;
   };
 
-  const createShop = async (userId) => {
+  const createShop = async () => {
     const filename = file ? await uploadFile() : "";
 
     const date_start = new Date();
@@ -86,7 +87,6 @@ const Register = () => {
       date_start: date_start.toISOString(),
       end_date: date_end.toISOString(),
       payment: selectedPackage === "trial" ? "free" : "unpaid",
-      user_id: String(userId),
     };
 
     const res = await http.post("/shop", bodyShop);
@@ -99,8 +99,8 @@ const Register = () => {
   const saveRegister = async (e) => {
     e.preventDefault();
     try {
-      const userId = await createUser();
-      await createShop(userId);
+      const shop = await createShop();
+      await createUser(shop.shop_id);
 
       await Swal.fire({
         title: "ลงทะเบียนสำเร็จ!",
