@@ -1,12 +1,13 @@
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css'
+import './ChristmasTheme.css'
 import NavbarMenu from './components/Navbar';
 import { ToastContainer } from 'react-toastify';
 
 function App() {
   return (
-    <>
+    <div className="theme-christmas">
       <NavbarMenu />
       <ToastContainer
         position="top-right"
@@ -20,7 +21,7 @@ function App() {
         pauseOnHover
         theme="light"
       />
-    </>
+    </div>
   )
 }
 

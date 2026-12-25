@@ -1,0 +1,167 @@
+.theme-christmas {
+  min-height: 100vh;
+  color: #26382c;
+  background-color: #f7faf5;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.8) 1px, transparent 1.5px),
+    linear-gradient(145deg, #f7faf5 0%, #fffaf1 100%);
+  background-size: 34px 34px, 100% 100%;
+}
+
+.theme-christmas .navbar {
+  background-color: #174b35 !important;
+  border-bottom: 3px solid #bd2935 !important;
+  box-shadow: 0 3px 12px rgba(24, 62, 43, 0.16);
+  background-image:
+    radial-gradient(circle, #f7d77a 2px, transparent 2.5px),
+    radial-gradient(circle, #f7d77a 2px, transparent 2.5px),
+    radial-gradient(circle, #bd2935 2px, transparent 2.5px);
+  background-repeat: repeat-x;
+  background-position: 0 100%, 16px 100%, 8px 100%;
+  background-size: 32px 7px;
+}
+
+.theme-christmas .navbar .navbar-brand::before {
+  content: "🎄";
+  display: inline-block;
+  margin-right: 0.4rem;
+  font-size: 1.15em;
+  vertical-align: -0.08em;
+}
+
+.theme-christmas .navbar .navbar-brand {
+  color: #f7d77a !important;
+}
+
+.theme-christmas .navbar .nav-link {
+  color: #fffaf1 !important;
+}
+
+.theme-christmas .navbar .nav-link svg {
+  color: #f7d77a !important;
+}
+
+.theme-christmas .navbar .navbar-toggler {
+  border-color: rgba(255, 250, 241, 0.55);
+}
+
+.theme-christmas .navbar .navbar-toggler-icon {
+  filter: brightness(0) invert(1);
+}
+
+.theme-christmas > .MuiPaper-root {
+  border-top: 3px solid #bd2935;
+  background-color: #174b35;
+}
+
+.theme-christmas > .MuiPaper-root .MuiBottomNavigation-root {
+  background-color: transparent;
+}
+
+.theme-christmas > .MuiPaper-root .MuiBottomNavigationAction-root {
+  color: #fffaf1;
+}
+
+.theme-christmas > .MuiPaper-root .MuiBottomNavigationAction-root.Mui-selected {
+  color: #f7d77a;
+}
+
+.theme-christmas .card {
+  border-color: #e5d7b8;
+  background-color: #fffdf8;
+  box-shadow: 0 4px 14px rgba(39, 67, 47, 0.07);
+}
+
+.theme-christmas .menu-type-bar {
+  background-color: #f7faf5;
+}
+
+.theme-christmas .menu-type-bar .badge {
+  color: #174b35 !important;
+  border-color: #bd2935 !important;
+  background-color: #fffdf8 !important;
+}
+
+.theme-christmas .food-menu-card__price,
+.theme-christmas .cart-item-price,
+.theme-christmas .summary-row.total .summary-value {
+  color: #a52231;
+}
+
+.theme-christmas .food-menu-card {
+  border-color: #e5d7b8;
+  background: linear-gradient(135deg, #fffdf8 0%, #f5faf4 100%);
+}
+
+.theme-christmas .order-card {
+  border-color: #dfd2b4;
+  border-left-color: #bd2935;
+  background: linear-gradient(135deg, #fffaf1 0%, #fffdf8 48%);
+}
+
+.theme-christmas .order-card:hover {
+  border-color: #c7b78f;
+  border-left-color: #bd2935;
+}
+
+.theme-christmas .order-type-delivery {
+  color: #a52231;
+  border-color: #e6b8bd;
+  background: #fff1f1;
+}
+
+.theme-christmas .order-type-delivery.active,
+.theme-christmas .order-type-delivery:hover,
+.theme-christmas .order-type-delivery:focus {
+  color: #fff;
+  border-color: #bd2935;
+  background: #bd2935;
+}
+
+.theme-christmas .order-type-dine-in {
+  color: #174b35;
+  border-color: #a9c8ae;
+  background: #eff7ef;
+}
+
+.theme-christmas .order-type-dine-in.active,
+.theme-christmas .order-type-dine-in:hover,
+.theme-christmas .order-type-dine-in:focus {
+  color: #fff;
+  border-color: #26744d;
+  background: #26744d;
+}
+
+.theme-christmas .cart-quantity-button {
+  background-color: #bd2935 !important;
+}
+
+.theme-christmas .cart-confirm-button {
+  color: #174b35;
+  border-color: #a9c8ae;
+  background-color: #eff7ef;
+}
+
+.theme-christmas .cart-confirm-button:hover,
+.theme-christmas .cart-confirm-button:focus {
+  color: #123d2b;
+  border-color: #83b492;
+  background-color: #dceedd;
+}
+
+.theme-christmas .cart-cancel-button {
+  color: #a52231;
+  border-color: #e6b8bd;
+  background-color: #fff1f1;
+}
+
+.theme-christmas .cart-cancel-button:hover,
+.theme-christmas .cart-cancel-button:focus {
+  color: #861c28;
+  border-color: #d9949b;
+  background-color: #ffe2e4;
+}
+
+.theme-christmas .scroll-to-top {
+  background-color: #174b35;
+}
