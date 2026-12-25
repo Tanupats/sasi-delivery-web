@@ -1,31 +1,15 @@
 import { useEffect, useState } from "react";
-import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  useMap,
-  useMapEvents,
-} from "react-leaflet";
-import L from "leaflet";
-import markerIconUrl from "leaflet/dist/images/marker-icon.png";
-import markerIcon2xUrl from "leaflet/dist/images/marker-icon-2x.png";
-import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
-
-import "leaflet/dist/leaflet.css";
+import { GoogleMap, MarkerF } from "@react-google-maps/api";
 import { Row, Col, Button } from "react-bootstrap";
 import MyLocationIcon from "@mui/icons-material/MyLocation";
 import { MapPin } from "lucide-react";
-
-const locationIcon = L.icon({
-  iconUrl: markerIconUrl,
-  iconRetinaUrl: markerIcon2xUrl,
-  shadowUrl: markerShadowUrl,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-});
+import {
+  GoogleMapsStatus,
+  useGoogleMapsStatus,
+} from "./GoogleMapsProvider";
 
 // 📍 ค่าเริ่มต้นกรณีไม่สามารถหาตำแหน่งปัจจุบันได้
-const DEFAULT_POSITION = [13.7563, 100.5018];
+const DEFAULT_POSITION = { lat: 13.7563, lng: 100.5018 };
 
 function getStoredLocation() {
   const lat = localStorage.getItem("lat");
@@ -41,47 +25,13 @@ function getStoredLocation() {
     : null;
 }
 
-// ------------------------------
-// Component สำหรับเลือกตำแหน่ง
-// ------------------------------
-function LocationPicker({ location, setLocation }) {
-  // 🖱️ คลิกแผนที่เพื่อเลือกตำแหน่งเอง
-  useMapEvents({
-    click(e) {
-      setLocation({
-        lat: e.latlng.lat,
-        lng: e.latlng.lng,
-      });
-    },
-  });
-
-  return location ? (
-    <Marker position={[location.lat, location.lng]} icon={locationIcon} />
-  ) : null;
-}
-
-// ------------------------------
-// Component สำหรับเลื่อนแผนที่
-// ไปยังตำแหน่งปัจจุบัน
-// ------------------------------
-function RecenterMap({ position }) {
-  const map = useMap();
-
-  useEffect(() => {
-    if (position) {
-      map.setView(position, 18);
-    }
-  }, [position, map]);
-
-  return null;
-}
-
 export default function DeliveryLocationMap({ getAddress }) {
   const [location, setLocation] = useState(getStoredLocation);
   const [locationResolved, setLocationResolved] = useState(() =>
     Boolean(getStoredLocation()),
   );
   const [isLocating, setIsLocating] = useState(false);
+  const mapsStatus = useGoogleMapsStatus();
 
   const requestCurrentLocation = () => {
     setIsLocating(true);
@@ -116,12 +66,13 @@ export default function DeliveryLocationMap({ getAddress }) {
 
   useEffect(() => {
     if (location) {
-      //console.log("ตำแหน่งที่เลือก:", location);
       localStorage.setItem("lat", location.lat);
       localStorage.setItem("lng", location.lng);
-      getAddress();
+      if (mapsStatus === "ready") {
+        getAddress(location);
+      }
     }
-  }, [location]);
+  }, [location, mapsStatus, getAddress]);
 
   return (
     <div className="delivery-location-section">
@@ -150,27 +101,41 @@ export default function DeliveryLocationMap({ getAddress }) {
               <MyLocationIcon fontSize="small" aria-hidden="true" />
               {isLocating ? "กำลังค้นหาตำแหน่ง..." : "ใช้ตำแหน่งปัจจุบัน"}
             </Button>
-          ) : (
-            <MapContainer
-              center={
-                location
-                  ? [location.lat, location.lng]
-                  : DEFAULT_POSITION
-              }
+          ) : mapsStatus === "ready" ? (
+            <GoogleMap
+              mapContainerClassName="delivery-location-map"
+              center={location || DEFAULT_POSITION}
               zoom={16}
-              className="delivery-location-map"
+              onClick={(event) => {
+                const lat = event.latLng?.lat();
+                const lng = event.latLng?.lng();
+                if (lat !== undefined && lng !== undefined) {
+                  setLocation({ lat, lng });
+                }
+              }}
+              options={{
+                fullscreenControl: false,
+                mapTypeControl: false,
+                streetViewControl: false,
+                zoomControl: true,
+              }}
             >
-              <TileLayer
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                attribution="&copy; OpenStreetMap contributors"
-              />
-
-              <LocationPicker location={location} setLocation={setLocation} />
-
               {location && (
-                <RecenterMap position={[location.lat, location.lng]} />
+                <MarkerF
+                  position={location}
+                  draggable
+                  onDragEnd={(event) => {
+                    const lat = event.latLng?.lat();
+                    const lng = event.latLng?.lng();
+                    if (lat !== undefined && lng !== undefined) {
+                      setLocation({ lat, lng });
+                    }
+                  }}
+                />
               )}
-            </MapContainer>
+            </GoogleMap>
+          ) : (
+            <GoogleMapsStatus className="delivery-location-map delivery-location-map-message" />
           )}
         </Col>
       </Row>

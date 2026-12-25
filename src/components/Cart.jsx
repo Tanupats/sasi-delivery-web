@@ -1,4 +1,4 @@
-import { useContext, useState, useEffect } from "react";
+import { useContext, useState, useEffect, useCallback } from "react";
 import { AuthData, DEFAULT_CUTLERY_NOTE } from "../ContextData";
 import {
   Row,
@@ -24,6 +24,7 @@ import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import axios from "axios";
 import { ArrowLeft, MapPin, Pencil, UserRound } from "lucide-react";
 import LocationPicker from "./LocationPicker";
+import { showNotification } from "../utils/notification";
 const Cart = () => {
   const cutleryNote = DEFAULT_CUTLERY_NOTE;
   const router = useNavigate();
@@ -79,23 +80,33 @@ const Cart = () => {
     }
   };
 
-  async function getAddress() {
-    const lat = localStorage.getItem("lat");
-    const lng = localStorage.getItem("lng");
+  const getAddress = useCallback(async ({ lat, lng }) => {
     try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=th`,
-      );
+      const geocoder = new window.google.maps.Geocoder();
+      const { results } = await geocoder.geocode({
+        location: { lat, lng },
+        language: "th",
+      });
+      const addressResult =
+        results.find((result) =>
+          result.types.some((type) =>
+            ["street_address", "premise"].includes(type),
+          ),
+        ) || results[0];
 
-      const data = await response.json();
+      if (!addressResult?.formatted_address) {
+        showNotification.warning("ไม่พบรายละเอียดที่อยู่ของตำแหน่งนี้");
+        return;
+      }
 
-      const addressText = data.display_name || "";
-      setAddress(addressText.split(",")[0].trim());
+      setAddress(addressResult.formatted_address);
     } catch (error) {
       console.error("ไม่สามารถดึงที่อยู่ได้:", error);
-      return "";
+      showNotification.error(
+        "ดึงที่อยู่จาก Google Maps ไม่สำเร็จ กรุณาตรวจสอบว่าเปิด Geocoding API แล้ว",
+      );
     }
-  }
+  }, [setAddress]);
 
   const onSave = async (e) => {
     e.preventDefault();
@@ -441,11 +452,12 @@ const Cart = () => {
                             และรายละเอียด
                           </Form.Label>{" "}
                           <Form.Control
+                            as="textarea"
+                            rows={3}
                             value={Address}
-                            type="text"
                             required
                             onChange={(e) => setAddress(e.target.value)}
-                            placeholder="ระบุที่อยู่จัดส่ง,เบอร์โทรติดต่อ"
+                            placeholder="ที่อยู่จากแผนที่ เพิ่มบ้านเลขที่ อาคาร ชั้น จุดสังเกต และเบอร์โทรติดต่อ"
                             className="mt-1"
                           />
                         </Form.Group>

@@ -559,6 +559,16 @@
   box-shadow: 0 3px 10px rgba(43, 43, 43, 0.08);
 }
 
+.delivery-location-map-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  color: #493326;
+  background: #fffaf6;
+  text-align: center;
+}
+
 @media (max-width: 575.98px) {
   .delivery-location-section {
     padding: 10px;

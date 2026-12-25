@@ -14,24 +14,15 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import RestaurantIcon from "@mui/icons-material/Restaurant";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import TaskAltIcon from "@mui/icons-material/TaskAlt";
-import { MapContainer, Marker, TileLayer } from "react-leaflet";
-import L from "leaflet";
-import markerIconUrl from "leaflet/dist/images/marker-icon.png";
-import markerIcon2xUrl from "leaflet/dist/images/marker-icon-2x.png";
-import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
-import "leaflet/dist/leaflet.css";
+import { GoogleMap, MarkerF } from "@react-google-maps/api";
 import { MapPin } from "lucide-react";
 import { AuthData } from "../ContextData";
+import {
+  GoogleMapsStatus,
+  useGoogleMapsStatus,
+} from "./GoogleMapsProvider";
 //import QRCode from "qrcode.react";
 //import generatePayload from "promptpay-qr";
-
-const orderLocationIcon = L.icon({
-  iconUrl: markerIconUrl,
-  iconRetinaUrl: markerIcon2xUrl,
-  shadowUrl: markerShadowUrl,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-});
 
 const orderStatusIcons = [
   ReceiptLongIcon,
@@ -89,6 +80,8 @@ const getQueueNumber = (item) =>
   item.queue_number ?? item.queue_no ?? item.queueNumber ?? item.queue;
 
 const DeliveryMapPreview = ({ item }) => {
+  const mapsStatus = useGoogleMapsStatus();
+
   if (
     item.lat == null ||
     item.lng == null ||
@@ -117,22 +110,22 @@ const DeliveryMapPreview = ({ item }) => {
         <MapPin size={16} aria-hidden="true" />
         ตำแหน่งจัดส่ง
       </div>
-      <MapContainer
-        center={coordinates}
-        zoom={15}
-        className="order-delivery-location__map"
-        scrollWheelZoom={false}
-        dragging={false}
-        doubleClickZoom={false}
-        zoomControl={false}
-        keyboard={false}
-      >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution="&copy; OpenStreetMap contributors"
-        />
-        <Marker position={coordinates} icon={orderLocationIcon} />
-      </MapContainer>
+      {mapsStatus === "ready" ? (
+        <GoogleMap
+          center={{ lat: coordinates[0], lng: coordinates[1] }}
+          zoom={15}
+          mapContainerClassName="order-delivery-location__map"
+          options={{
+            clickableIcons: false,
+            disableDefaultUI: true,
+            gestureHandling: "none",
+          }}
+        >
+          <MarkerF position={{ lat: coordinates[0], lng: coordinates[1] }} />
+        </GoogleMap>
+      ) : (
+        <GoogleMapsStatus className="order-delivery-location__map delivery-location-map-message" />
+      )}
     </div>
   );
 };
